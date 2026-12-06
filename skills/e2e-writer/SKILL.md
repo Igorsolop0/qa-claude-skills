@@ -155,6 +155,13 @@ script only opens an address as a visitor. For a page that needs a session, prep
 action first (an open dialog), use the throwaway spec from the templates. Follow the real path a
 click takes; do not assume where the product goes next.
 
+Copy every text a test will assert from the screen in that state: a validation error, a toast, an
+empty list, a confirmation. Never guess it from the field name, the product's source or the API
+error. Bring the page there with the throwaway spec (fill the wrong value, submit, click the
+action), print the snapshot, and note the text as the screen shows it, punctuation included; it
+goes into the page object's `<NAME>_COPY` constant when you write, after step 5. A message you
+could not bring on screen is a finding for step 5, not a guess.
+
 Choose each locator in this order, unless `AGENTS.md` states another convention:
 
 1. role and accessible name: `getByRole('button', { name: 'Create workspace' })`;
