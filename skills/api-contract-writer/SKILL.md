@@ -39,7 +39,7 @@ Rules for what makes a test honest: [references/honest-tests.md](references/hone
 Layers for a suite that has outgrown the flat default (domain clients, builders, envelopes,
 attachments), and when each is worth adding: [references/optional-layers.md](references/optional-layers.md).
 
-## Step 1 — Read the project
+## Step 1. Read the project
 
 - `AGENTS.md`: profile, conventions, roles, endpoints that must not be called.
 - `src/fixtures/`: the names you may use (`test`, `expect`, `Schemas`, `Body`, `unique`,
@@ -58,7 +58,7 @@ that broke, and its fixtures are what the next endpoints stand on." A test that 
 flow comes last, and only when the order itself is a rule (a ticket cannot close before it is
 assigned).
 
-## Step 2 — Read the operation
+## Step 2. Read the operation
 
 From `src/types/api.d.ts`, `src/types/api-schemas.json` and, for limits on request fields, the
 description itself at `OPENAPI_SOURCE` (not from memory, not from a similar endpoint), collect:
@@ -70,7 +70,7 @@ description itself at `OPENAPI_SOURCE` (not from memory, not from a similar endp
 
 No description for this endpoint: say so and go to step 3 with the probe as the only source.
 
-## Step 3 — Probe the real endpoint
+## Step 3. Probe the real endpoint
 
 Send one valid request with the role that should succeed (`node -e` with `fetch`, never `curl`:
 `node` behaves the same on every OS and is already allowed; token from
@@ -86,7 +86,7 @@ An error code or message that you saw but the description does not state is **ob
 documented**. List such values in step 4 under their own heading and ask the user to confirm that
 they are intended; they become part of the contract only then, and go into `AGENTS.md`.
 
-## Step 4 — Propose the tests and wait
+## Step 4. Propose the tests and wait
 
 Budget: **three to six tests per endpoint.** Choose in this order and stop when the budget is full:
 
@@ -112,7 +112,7 @@ Show the user a table and stop:
 Under it: the fixtures that will prepare data, what you deliberately left out and why, findings
 from the probe, and anything you could not determine. Change the list as the user asks. Write only after a clear yes.
 
-## Step 5 — Write
+## Step 5. Write
 
 - File: `tests/api/<domain>/<verb>-<resource>.spec.ts`; the domain is the first path segment unless
   the profile says otherwise. A new folder becomes a new Playwright project by itself. When no test
@@ -144,7 +144,7 @@ from the probe, and anything you could not determine. Change the list as the use
 - No new dependency and no change to generated files or the config. A new precondition fixture is
   fine once the user agreed to it in step 4; any other change to the fixtures: say so and ask.
 
-## Step 6 — Run and classify every red test
+## Step 6. Run and classify every red test
 
 Run `npm run typecheck`, `npm run lint` and the new spec. Fix every lint error in the files you
 touched. For each failure decide which it is and say it in these words:
@@ -160,7 +160,7 @@ touched. For each failure decide which it is and say it in these words:
 
 Never make a red test green by weakening what it checks.
 
-## Step 7 — Prove each test can fail
+## Step 7. Prove each test can fail
 
 For every new test, break one expectation on purpose (the status, one value, the schema name), run
 it, see it fail for that reason, and restore it. A test that stays green with a wrong expectation
@@ -171,7 +171,7 @@ the file byte for byte; without it, edit and undo by hand as above.
 Finish with a run that gives the same result as step 6 (green, or red only for reported product
 defects), the type check and lint.
 
-## Step 8 — Record what you learned
+## Step 8. Record what you learned
 
 Report: the tests written, findings, and the commands to run them.
 

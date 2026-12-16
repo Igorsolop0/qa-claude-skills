@@ -66,7 +66,7 @@ permissions, treat silent false passes on those as Critical.
 
 ## References
 
-- `references/anti-patterns.md` — catalog Critical → Low, with mechanism and fix
-- `references/output-template.md` — report structure
+- `references/anti-patterns.md`: catalog Critical → Low, with mechanism and fix
+- `references/output-template.md`: report structure
 
 Open both at the start of every review.

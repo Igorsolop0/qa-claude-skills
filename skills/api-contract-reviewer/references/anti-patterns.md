@@ -1,4 +1,4 @@
-# API Contract Reviewer — Anti-Pattern Catalog
+# API Contract Reviewer: Anti-Pattern Catalog
 
 Work through this list top-down. Capture file path and line number for each finding.
 
@@ -6,7 +6,7 @@ Work through this list top-down. Capture file path and line number for each find
 
 ## Critical
 
-### C1 — Missing status code assertion
+### C1. Missing status code assertion
 
 **Pattern:** The body is asserted, `response.status` never is.
 
@@ -24,7 +24,7 @@ including 4xx/5xx error bodies, so body-only assertions pass on the wrong status
 
 ---
 
-### C2 — Envelope API call without a business-code assertion
+### C2. Envelope API call without a business-code assertion
 
 Applies when the project profile describes an envelope API: one that wraps every answer in an
 object with its own result code, so a business failure can arrive as HTTP 200.
@@ -47,7 +47,7 @@ expect(envelope.code, `login failed: ${envelope.message}`).toBe("Success");
 
 ---
 
-### C3 — Credentials, tokens, or gate auth in code or reports
+### C3. Credentials, tokens, or gate auth in code or reports
 
 **Pattern:** Literal emails with passwords, gateway auth header values, Bearer tokens, or env values
 in a spec, client, builder, or `testInfo.attach()` without redaction.
@@ -66,7 +66,7 @@ test-management runs that people outside the team can open.
 
 ---
 
-### C4 — Forbidden admin or back-office access
+### C4. Forbidden admin or back-office access
 
 Applies when the project profile names routes or hosts that tests must not use.
 
@@ -89,7 +89,7 @@ is recorded, the test must not exist yet: ask who owns that access first.
 
 ---
 
-### C5 — Type cast instead of schema validation
+### C5. Type cast instead of schema validation
 
 **Pattern:** `response.body as Foo` or `response.body!` in a test that never calls `toMatchSchema()`.
 
@@ -109,7 +109,7 @@ and comparisons like `toBeGreaterThan` or optional chaining can still pass or fa
 
 ## High
 
-### H1 — No negative path
+### H1. No negative path
 
 **Pattern:** A spec file has only happy-path tests.
 
@@ -119,7 +119,7 @@ and one validation error.
 
 ---
 
-### H2 — Error body read without the envelope helper
+### H2. Error body read without the envelope helper
 
 **Pattern:** `response.body?.title` or `(response.body as ProblemDetails).title` instead of the
 project's helper (`asProblemDetails(response)`); envelope errors read without the envelope helper.
@@ -129,7 +129,7 @@ the other envelope; optional chaining turns that into `undefined` and a misleadi
 
 ---
 
-### H3 — Request context or client built in a test body
+### H3. Request context or client built in a test body
 
 **Pattern:** `playwright.request.newContext(...)`, `new ClientApi(...)`, or header objects created
 inside `test()`.
@@ -139,7 +139,7 @@ drift in auth setup, leak contexts, and tend to copy credentials into specs.
 
 ---
 
-### H4 — Shared account or entity mutated by a test
+### H4. Shared account or entity mutated by a test
 
 **Pattern:** A test changes account state (profile, password, balance, entitlements) or edits an
 admin entity using a worker-scoped account (`sharedUser`) or an entity created in `beforeAll`.
@@ -157,7 +157,7 @@ preconditions of unrelated tests and makes results depend on execution order.
 
 ---
 
-### H5 — IDs created in `beforeAll` used across tests
+### H5. IDs created in `beforeAll` used across tests
 
 **Pattern:** `let orderId` assigned in `beforeAll` from a create call and used by several tests.
 
@@ -167,7 +167,7 @@ fixture with teardown.
 
 ---
 
-### H6 — Unprefixed or static test data on a shared environment
+### H6. Unprefixed or static test data on a shared environment
 
 **Pattern:** Names/emails like `"Test Item"` or `test@test.com`, or random values without the suite's
 test-data prefix (for example `qa-`), sent to a shared environment.
@@ -179,7 +179,7 @@ told apart from real configuration while there is no automated cleanup.
 
 ## Medium
 
-### M1 — Builder bypassed for a payload that several specs repeat
+### M1. Builder bypassed for a payload that several specs repeat
 
 **Mechanism:** Inline payloads duplicate field names across specs, so one contract change means
 editing every call site instead of one Builder default. Flag it when the same body (more than three
@@ -188,7 +188,7 @@ fields) appears in a second spec; one inline payload in one spec is fine, which 
 
 ---
 
-### M2 — Partial error assertion
+### M2. Partial error assertion
 
 **Pattern:** `toContain` / `toMatch` / `toContainEqual` on an error code or message.
 
@@ -206,7 +206,7 @@ update it in the same change as a policy change.
 
 ---
 
-### M3 — No teardown for created entities
+### M3. No teardown for created entities
 
 **Pattern:** A create call inside `test()` with cleanup after assertions (or no cleanup).
 
@@ -216,14 +216,14 @@ leftover inert (inactive, prefixed) so a later cleanup can find it.
 
 ---
 
-### M4 — `test.fixme` / `test.skip` without a tracker reference
+### M4. `test.fixme` / `test.skip` without a tracker reference
 
 **Mechanism:** Silenced tests without a ticket are forgotten and never re-enabled. Do not demand a
 specific ticket format unless the project profile defines one.
 
 ---
 
-### M5 — Wrong target or environment baked into code
+### M5. Wrong target or environment baked into code
 
 **Pattern:** Absolute URLs, tenant or partner id literals other than via config, or environment names
 inside clients/specs.
@@ -233,7 +233,7 @@ silently points one test at another environment.
 
 ---
 
-### M6 — Missing traceability
+### M6. Missing traceability
 
 Applies when the project links tests to cases in a test-management tool or a spec (an id in the
 title, a tag, or an annotation).
@@ -247,21 +247,21 @@ so run history and coverage split.
 
 ## Low
 
-### L1 — Expensive setup in test scope
+### L1. Expensive setup in test scope
 
 **Mechanism:** Creating an account per test when the tests only read multiplies live account creation
 and run time. Flag only when the setup clearly creates real accounts or entities.
 
 ---
 
-### L2 — Optional chaining on body without a prior schema check
+### L2. Optional chaining on body without a prior schema check
 
 **Mechanism:** `response.body?.items` returns `undefined` silently and produces a confusing type
 mismatch instead of "body missing". Check the schema first.
 
 ---
 
-### L3 — Diagnostic attach after an assertion that can throw
+### L3. Diagnostic attach after an assertion that can throw
 
 **Mechanism:** `expect()` throws synchronously, so the attach below it never runs and the failure
 report has no response body.

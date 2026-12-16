@@ -1,4 +1,4 @@
-## AC refinement request — {REF}
+## AC refinement request: {REF}
 
 The acceptance criteria below need refinement before implementation starts.
 

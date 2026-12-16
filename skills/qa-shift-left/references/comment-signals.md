@@ -1,7 +1,7 @@
 # Comment and Decision Signals
 
 Applies to every input type. Parse discussion immediately after reading the source, before AC
-extraction. Signals found here are carried forward explicitly — they shape ACs, risks, and scenarios.
+extraction. Signals found here are carried forward explicitly. They shape ACs, risks, and scenarios.
 
 Sources of signals:
 
@@ -22,7 +22,7 @@ posts, board-field change logs. An automated comment is one with no human-author
 | AC change | "Updated AC-3", "confirmed: X is not required" | Supersedes the description; use the updated version |
 | Scope narrowing | "Frontend is out of scope for this issue", "backend only" | Add to `assumptions[]`; generate no scenarios for what was cut |
 | Implementation constraint | "Must reuse the existing service", "no new collection" | Shapes `dependencies` and the level choice |
-| Design change | "Design updated — the flow is now Y" | Re-derive the affected ACs |
+| Design change | "Design updated: the flow is now Y" | Re-derive the affected ACs |
 | Dependency revealed | "Blocked on #NNN", "needs the API change first" | Add to `risks[]` as an integration dependency |
 | Root cause hypothesis (bugs) | "I think the endpoint never re-fetches after save" | Carries into `feature_framing.what_changes`; shapes the RED scenario |
 | Prior fix attempt (bugs) | "PR #123 was reverted because…" | Add to `risks[]` as a regression risk for that approach |
@@ -56,5 +56,5 @@ No signals → `"decision_signals": []`.
 
 - Never silently drop a signal you read. Ignoring a scope change is exactly the failure this step prevents.
 - Comments supersede the description for ACs when they state a change. Descriptions go stale; decisions land in comments.
-- Comments can narrow, clarify, or change scope. They cannot silently add new requirements — an addition must be stated as a new AC.
+- Comments can narrow, clarify, or change scope. They cannot silently add new requirements. An addition must be stated as a new AC.
 - One long comment can carry several signals.

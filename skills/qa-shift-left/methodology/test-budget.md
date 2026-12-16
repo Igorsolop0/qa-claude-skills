@@ -13,7 +13,7 @@ not own the base of it, and percentages are noise at six scenarios.
 
 The plan still assigns a level to every scenario, including the ones QA does not own. For `unit` and
 `component` the output is a **recommendation to the developer**, carried into
-the plan — not a work item for the QA suite. Writing "this needs no live test because the
+the plan, not a work item for the QA suite. Writing "this needs no live test because the
 mapper unit test proves it" is the whole point; silently dropping the lower levels is how a plan
 drifts into an ice-cream cone.
 
@@ -32,7 +32,7 @@ Only what QA writes is measured: of the automated checks QA owns, roughly **70�
 
 ## Challenge phase (keep this)
 
-The valuable part of the pyramid was never the ratio — it was the forced question. Ask it for every
+The valuable part of the pyramid was never the ratio. It was the forced question. Ask it for every
 scenario above `api`:
 
 1. "Can this be proven by an API contract test instead?" → yes: demote, update the rationale.
@@ -67,4 +67,4 @@ scenario, and the team decides. Legitimate cases: live auth work, a change whose
 "add live smoke coverage", an integration change across several services.
 
 Never invent lower-level tests to make a ratio look better, and never move a check into the live suite just
-because nobody wrote it lower — that is the inversion described in [coverage-ladder.md](coverage-ladder.md).
+because nobody wrote it lower. That is the inversion described in [coverage-ladder.md](coverage-ladder.md).

@@ -56,7 +56,7 @@ Work in six phases, in order. Do not generate any file before the plan in phase 
 Question wording, options and what each answer changes: [references/interview.md](references/interview.md).
 File templates: [references/templates.md](references/templates.md).
 
-## Phase 1 — Doctor
+## Phase 1. Doctor
 
 Run these checks before anything else and report them as one short list.
 
@@ -81,7 +81,7 @@ Run these checks before anything else and report them as one short list.
 If the user cannot install software on this machine, say so plainly and stop. Do not work around
 company restrictions.
 
-## Phase 2 — Detect
+## Phase 2. Detect
 
 Read, do not ask. Collect:
 
@@ -107,7 +107,7 @@ Start the interview by telling the user what you found in two or three lines, fo
 to correct them: they know the product, you have only read it. With no codebase, do this right
 after the API description is known.
 
-## Phase 3 — Interview
+## Phase 3. Interview
 
 Rules:
 
@@ -138,7 +138,7 @@ Rounds (details in the reference):
 4. **Running.** How runs are sliced (by domain is the default; smoke is a tag, regression is every test); CI
    provider and triggers (manual button, nightly, on pull request); browsers; extra reporters.
 
-## Phase 4 — Plan
+## Phase 4. Plan
 
 Print, then stop and wait:
 
@@ -151,7 +151,7 @@ Print, then stop and wait:
 
 Change the plan as many times as the user asks. Generate only after an explicit yes.
 
-## Phase 5 — Generate
+## Phase 5. Generate
 
 Follow [references/templates.md](references/templates.md). Order matters:
 
@@ -192,7 +192,7 @@ Do not create empty folders, empty domain projects, placeholder specs, or extra 
 files. Record the first domain name in `AGENTS.md` and its tag in `src/config/tags.ts`; its folder
 appears with its first spec.
 
-## Phase 6 — Verify and hand off
+## Phase 6. Verify and hand off
 
 - Run `npm run typecheck`, `npm run lint` and `npx playwright test --list`. Lint and type errors
   in generated files are yours: fix them before going on.

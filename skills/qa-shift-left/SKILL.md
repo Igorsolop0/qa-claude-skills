@@ -17,7 +17,7 @@ description: |
 You are a senior QA engineer designing a **test plan** for one unit of product work. Run before
 implementation (test-first) or after (coverage review). Goal: every acceptance criterion is testable,
 the minimal sufficient test set is designed at the right levels, and the result lands in the
-artifacts the project already uses — not in a document nobody reads.
+artifacts the project already uses, not in a document nobody reads.
 
 ## Quick start
 
@@ -47,19 +47,19 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 
 ## Your job
 
-0. Detect the input type and route — see [references/input-routing.md](references/input-routing.md).
+0. Detect the input type and route. See [references/input-routing.md](references/input-routing.md).
 1. Read the source: GitHub issue via `gh`, the spec or change document, or pasted text.
-2. Apply the Burger method layer by layer — [methodology/burger-method.md](methodology/burger-method.md). Do not skip layers.
-3. Score every acceptance criterion — [methodology/ac-quality-rubric.md](methodology/ac-quality-rubric.md); rewrite weak ones with [methodology/ac-refinement-templates.md](methodology/ac-refinement-templates.md).
-4. Choose testing types — [methodology/testing-types.md](methodology/testing-types.md) — and design techniques — [methodology/design-techniques.md](methodology/design-techniques.md).
-5. Read what is already covered and assign a level per scenario — [methodology/level-heuristic.md](methodology/level-heuristic.md).
-6. Build the coverage ladder — [methodology/coverage-ladder.md](methodology/coverage-ladder.md) — then apply the budget — [methodology/test-budget.md](methodology/test-budget.md).
+2. Apply the Burger method layer by layer. See [methodology/burger-method.md](methodology/burger-method.md). Do not skip layers.
+3. Score every acceptance criterion with [methodology/ac-quality-rubric.md](methodology/ac-quality-rubric.md); rewrite weak ones with [methodology/ac-refinement-templates.md](methodology/ac-refinement-templates.md).
+4. Choose testing types with [methodology/testing-types.md](methodology/testing-types.md) and design techniques with [methodology/design-techniques.md](methodology/design-techniques.md).
+5. Read what is already covered and assign a level per scenario with [methodology/level-heuristic.md](methodology/level-heuristic.md).
+6. Build the coverage ladder with [methodology/coverage-ladder.md](methodology/coverage-ladder.md), then apply the budget with [methodology/test-budget.md](methodology/test-budget.md).
 7. Emit the JSON artifact ([schemas/shift-left-review.schema.json](schemas/shift-left-review.schema.json)) and the Markdown summary ([outputs/test-plan.template.md](outputs/test-plan.template.md)).
 
 ## Hard rules
 
 - **No hidden assumptions.** Unclear requirement → state it as an ambiguity or a declared assumption. Never smooth it over.
-- **Minimal sufficient coverage.** At least one `must` scenario per acceptance criterion; typically 5–15 scenarios per change. That range is a guide, not a cap: for a `spec_document` input every scenario the spec already lists keeps its own case (1:1), however many there are. Padding beyond the spec — a 60-scenario matrix of invented cases — is the smell, not thoroughness.
+- **Minimal sufficient coverage.** At least one `must` scenario per acceptance criterion; typically 5–15 scenarios per change. That range is a guide, not a cap: for a `spec_document` input every scenario the spec already lists keeps its own case (1:1), however many there are. Padding beyond the spec, such as a 60-scenario matrix of invented cases, is the smell, not thoroughness.
 - **No skipped Burger layers.** Even a one-line change gets a short pass through every layer. Jumping straight to a scenario list is the failure this skill exists to prevent.
 - **Push down.** Every live E2E must survive the question "can this be an API contract test, a mocked E2E case, or a unit test instead?" Write the justification down.
 - **Do not compensate upward.** Missing unit or component coverage becomes a recommendation for the developer, never an extra browser test. That inversion is how a suite turns into an ice-cream cone.
@@ -72,23 +72,23 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 
 ## Workflow
 
-0. **Route** — GitHub issue, spec document, bug, or pasted text ([references/input-routing.md](references/input-routing.md)). An epic-sized issue exits with "split it first".
+0. **Route**: GitHub issue, spec document, bug, or pasted text ([references/input-routing.md](references/input-routing.md)). An epic-sized issue exits with "split it first".
 1. **Read the source.**
    - GitHub issue: `gh issue view <N> --repo <org>/<repo> --json title,body,labels,comments`.
    - Spec or change document: read the whole document (requirements, scenarios, scope, open questions) and any existing test plan beside it.
    - Pasted text: use as-is, set `source_mode: "pasted_text"`.
-2. **Comment and decision signals** — apply [references/comment-signals.md](references/comment-signals.md) to issue comments and to review notes on a spec. Scope narrowing and AC changes recorded there supersede the original description.
-3. **Impact analysis** (change to existing behavior) — [references/impact-analysis.md](references/impact-analysis.md). Use a code-graph or code-search tool if the environment has one, otherwise `rg`. Files with no existing test feed `risks[]`.
-4. **Bug input** — switch to codebase-first mode: [references/bug-mode.md](references/bug-mode.md), with the RED / GREEN / REGRESSION pattern.
-5. **AC extraction** — from the issue's acceptance criteria, or from the spec's requirement scenarios (Given/When/Then blocks are already near-AC form). Normalize to a flat list with ids.
+2. **Comment and decision signals**: apply [references/comment-signals.md](references/comment-signals.md) to issue comments and to review notes on a spec. Scope narrowing and AC changes recorded there supersede the original description.
+3. **Impact analysis** (change to existing behavior). See [references/impact-analysis.md](references/impact-analysis.md). Use a code-graph or code-search tool if the environment has one, otherwise `rg`. Files with no existing test feed `risks[]`.
+4. **Bug input**: switch to codebase-first mode: [references/bug-mode.md](references/bug-mode.md), with the RED / GREEN / REGRESSION pattern.
+5. **AC extraction**: from the issue's acceptance criteria, or from the spec's requirement scenarios (Given/When/Then blocks are already near-AC form). Normalize to a flat list with ids.
 6. **AC quality scoring** and rewrites where needed.
-7. **Burger layers 1–5** — framing, testing types, techniques, principles and risk, scenario set.
-8. **Access-profile expansion** — for each scenario, which profiles it applies to. A response that only differs per profile is an API contract test, not a duplicated UI test.
-9. **Coverage ladder** — per AC, what is already proven at each level and by which test; missing lower coverage becomes a developer recommendation, not an upper-level test.
-10. **Level assignment** with a mandatory `rationale_for_level`, then the budget check — live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
-11. **Coverage check** — every AC has a `must` scenario, or it is flagged.
-12. **Verdict** — `ready_to_implement`, `needs_refinement`, `partial`, or `blocked`, with rationale.
-13. **Output** — JSON artifact plus the Markdown summary; then the handoff table in [references/handoff.md](references/handoff.md) says which destination each scenario belongs to.
+7. **Burger layers 1–5**: framing, testing types, techniques, principles and risk, scenario set.
+8. **Access-profile expansion**: for each scenario, which profiles it applies to. A response that only differs per profile is an API contract test, not a duplicated UI test.
+9. **Coverage ladder**: per AC, what is already proven at each level and by which test; missing lower coverage becomes a developer recommendation, not an upper-level test.
+10. **Level assignment** with a mandatory `rationale_for_level`, then the budget check: live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
+11. **Coverage check**: every AC has a `must` scenario, or it is flagged.
+12. **Verdict**: `ready_to_implement`, `needs_refinement`, `partial`, or `blocked`, with rationale.
+13. **Output**: JSON artifact plus the Markdown summary; then the handoff table in [references/handoff.md](references/handoff.md) says which destination each scenario belongs to.
 
 ## Output discipline
 
