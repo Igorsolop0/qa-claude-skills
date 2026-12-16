@@ -65,6 +65,19 @@ or `name`. Never layout classes, utility classes or positional CSS.
   Put `// eslint-disable-next-line no-restricted-syntax -- polled by expect.poll` above it.
 - A longer `timeout` only for a step that is slow by design, with a comment saying why.
 
+`page.addInitScript` runs before every document the page loads, reloads included. A script that
+seeds storage (a stored setting, a saved session) writes the seed again after the product changed
+it, and the test then checks a state the user never reaches. Seed once: set a `sessionStorage`
+flag in the same script and skip the seed when the flag is there.
+
+```ts
+await page.addInitScript((value) => {
+  if (sessionStorage.getItem("seeded")) return;
+  localStorage.setItem("setting", value);
+  sessionStorage.setItem("seeded", "1");
+}, value);
+```
+
 ## Titles, steps and tags
 
 - The title says what the feature's user can do or see, not how the test does it:

@@ -6,7 +6,7 @@ monorepo with an API-only suite, and a school platform migrating from Selenium.
 
 Skip a question when detection answered it; show the detected value in the plan instead.
 
-## Round 1 — Where
+## Round 1. Where
 
 ### 1.1 Where should the tests live?
 | Option | Meaning | Produces |
@@ -46,7 +46,7 @@ started from that folder, or the project's `CLAUDE.md` and project skills are no
 
 Why it matters: an API-only suite that installs browsers wastes minutes on every CI run.
 
-## Round 2 — The API
+## Round 2. The API
 
 Ask as one free-text message.
 
@@ -78,7 +78,7 @@ has no security scheme, or the user types it. Then there is no setup project.
 If a description was given, read the security schemes and the login operation first and propose
 the answer.
 
-## Round 3 — Users and data
+## Round 3. Users and data
 
 ### 3.1 Which roles do the tests need?
 Free text: for example `admin`, `user`, `guest`. For each role whose account already exists
@@ -108,7 +108,7 @@ disk and the README says to ask the backend team for the limit.
 | Shared with other people | Tests touch only data they created; names carry a prefix |
 | Close to production | Read-only tests by default; an explicit env switch is required to run anything that writes |
 
-## Round 4 — Running
+## Round 4. Running
 
 ### 4.1 How do you want to slice runs?
 | Option | Produces |

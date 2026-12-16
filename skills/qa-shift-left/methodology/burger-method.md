@@ -1,6 +1,6 @@
 # Burger Test Design Method
 
-A layered approach to analysis and test design. Walk the layers in order — never jump ahead to a
+A layered approach to analysis and test design. Walk the layers in order. Never jump ahead to a
 scenario list. The layers are the method; the scenario matrix is only its output.
 
 ## Layer order (mandatory)
@@ -56,12 +56,12 @@ Affected access profiles: ...
 
 ## 2. Testing types
 
-Pick the types deliberately — see [testing-types.md](testing-types.md) for the theory
+Pick the types deliberately. See [testing-types.md](testing-types.md) for the theory
 (black box / white box / grey box, functional vs non-functional, positive vs negative).
 
 Default scope for ordinary work: functional, black box, positive and negative.
 Do not auto-expand into security, performance, or accessibility unless the change or the requester
-asks for it — but do say out loud that you excluded them.
+asks for it, but do say out loud that you excluded them.
 
 Output:
 

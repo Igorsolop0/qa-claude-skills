@@ -67,5 +67,5 @@ Does the AC stand on its own, without depending on the wording of another?
 ## Spec scenarios note
 
 Requirement scenarios in a spec document are often already written in Given/When/Then shape
-(or as named scenario blocks). Score them with the same rubric — being in the
+(or as named scenario blocks). Score them with the same rubric. Being in the
 right format does not make a scenario measurable or atomic.

@@ -1,14 +1,14 @@
 # Test Design Techniques
 
 Layer 3 of the Burger method. Pick the techniques that fit the feature shape and say what slice each
-one cuts. A technique named without its concrete slice is decoration — delete it.
+one cuts. A technique named without its concrete slice is decoration. Delete it.
 
 ## Specification-based (black box)
 
 ### Equivalence partitioning
 
 Split each input into classes where every member is expected to behave the same, then test one
-representative per class — valid and invalid.
+representative per class, valid and invalid.
 
 - Use when: an input has rule buckets (amount, status, role, locale, category).
 - Example: coupon amount → `below minimum`, `within range`, `above maximum`, `non-numeric`.
@@ -35,10 +35,10 @@ Enumerate condition combinations and the expected rule for each. Collapse rows t
 
 Model states and the events that move between them; test valid transitions, then the invalid ones.
 
-- Use when: a status field drives behavior — session (guest → registering → signed in → logged out),
+- Use when: a status field drives behavior: session (guest → registering → signed in → logged out),
   coupon (available → redeemed → active → expired / cancelled), deposit, verification.
 - Example: cancel an already-cancelled coupon; redeem an expired one; log out mid-flow.
-- Pitfall: forgetting the invalid transitions — that is where most of the defects are.
+- Pitfall: forgetting the invalid transitions. That is where most of the defects are.
 
 ### Pairwise / combinatorial
 
@@ -46,14 +46,14 @@ When the full matrix explodes (viewport × locale × variant × profile), cover 
 combinations.
 
 - Use when: three or more independent dimensions with several values each.
-- Example: `{small, large} × {en, de} × {guest, registered-user}` — pick a pair-covering subset instead of eight full runs.
+- Example: `{small, large} × {en, de} × {guest, registered-user}`. Pick a pair-covering subset instead of eight full runs.
 - Say explicitly that pairwise was applied, so nobody reads the gaps as an oversight.
 
 ### Use case / scenario
 
 Walk the user journey end to end, in the order a real user performs it.
 
-- Use when: the value only appears across steps — sign up → verify → add to cart → pay → receive confirmation.
+- Use when: the value only appears across steps: sign up → verify → add to cart → pay → receive confirmation.
 - This is the technique that legitimately produces live E2E scenarios.
 
 ## Experience-based
@@ -77,9 +77,9 @@ Timeboxed charter-based session when the behavior is not specified well enough t
 
 Applied after reading the implementation, usually to decide unit-test cases.
 
-- **Statement / branch coverage** — every `if`, `switch`, and early return exercised, including the
+- **Statement / branch coverage**: every `if`, `switch`, and early return exercised, including the
   fallback branches the AC never mentioned (locale fallback, null envelope, cache miss, retry).
-- **Condition coverage** — each sub-condition of a compound predicate evaluated both ways.
+- **Condition coverage**: each sub-condition of a compound predicate evaluated both ways.
 - Use to *find missing cases*, never as a substitute for requirement coverage.
 
 ## Choosing in practice

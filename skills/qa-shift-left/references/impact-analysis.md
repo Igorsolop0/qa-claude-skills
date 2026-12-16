@@ -4,7 +4,7 @@ Runs for changes to existing behavior, before AC extraction. Skip for a fully ad
 package, new route with no existing callers) and for bugs, which get their own codebase pass in
 [bug-mode.md](bug-mode.md). When skipped, set `impact_analysis: null`.
 
-Purpose: find which source and test files the change touches, surface regression risk, and flag code
+Purpose: find which source and test files the change touches, report regression risk, and flag code
 paths with no coverage before designing new scenarios.
 
 ## 1. Extract search terms
@@ -12,14 +12,14 @@ paths with no coverage before designing new scenarios.
 From the issue or the spec: component names, store or hook names, route paths,
 API endpoints, CMS block or collection names (if any), package names, env or feature-flag keys.
 
-## 2. Find the code — graph first
+## 2. Find the code: graph first
 
 If the environment offers a code knowledge graph (or similar symbol index), use it before `rg`. The examples below use graph-style queries:
 
-- `semantic_search_nodes_tool` — locate a symbol or capability by name or description
-- `query_graph_tool` with `callers_of` / `imports_of` — who depends on the change
-- `get_impact_radius_tool` — blast radius of the symbol being changed
-- `query_graph_tool` with `tests_for` — existing coverage for that symbol
+- `semantic_search_nodes_tool`: locate a symbol or capability by name or description
+- `query_graph_tool` with `callers_of` / `imports_of`: who depends on the change
+- `get_impact_radius_tool`: blast radius of the symbol being changed
+- `query_graph_tool` with `tests_for`: existing coverage for that symbol
 
 Fall back to search only for what the graph does not cover:
 
@@ -50,7 +50,7 @@ rg -n "<Symbol>" --glob '*.test.ts*' --glob '*.spec.ts' # what the graph missed
 <list live specs command>                               # existing live specs, no network (e.g. a test runner's --list)
 ```
 
-Open every file you are about to cite and read the assertion — a search hit is a location, not proof
+Open every file you are about to cite and read the assertion. A search hit is a location, not proof
 of what the test checks, and compressed search output may abbreviate identifiers. Record the result per
 acceptance criterion in `coverage_ladder` ([../methodology/coverage-ladder.md](../methodology/coverage-ladder.md)),
 using `claimed` when the assertion was not read.

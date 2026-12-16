@@ -1,7 +1,7 @@
 # Coverage Ladder
 
 Run this after AC scoring and before scenario design. For each acceptance criterion, walk the levels
-bottom-up, record what is already proven, and design only what is still missing — at the level that
+bottom-up, record what is already proven, and design only what is still missing, at the level that
 answers a question the lower levels cannot.
 
 ## Each level answers a different question
@@ -32,7 +32,7 @@ over validation logic because nobody wrote it as a unit test.
 
 ## Collecting existing coverage
 
-Scope the search to the files from [../references/impact-analysis.md](../references/impact-analysis.md) — never the whole repo.
+Scope the search to the files from [../references/impact-analysis.md](../references/impact-analysis.md). Never the whole repo.
 
 1. A code-graph query for tests of the touched symbols (`tests_for`), if your environment has one.
 2. `rg` for the symbol inside `*.test.ts*` / `*.spec.ts` to catch what the graph missed.
@@ -50,7 +50,7 @@ Scope the search to the files from [../references/impact-analysis.md](../referen
 | `missing` | No test at this level | Recommend it to the owner; do not compensate above |
 | `not-applicable` | The level cannot express this behavior, or the change does not reach it | Say why in one line |
 
-A `claimed` or `covered` test can still encode the wrong expectation — a test that passed while a
+A `claimed` or `covered` test can still encode the wrong expectation. A test that passed while a
 defect existed is evidence of a wrong assertion, not of coverage. When the change is a bug fix, name
 the existing test that must be **changed**, not only the new ones to add.
 
@@ -76,5 +76,5 @@ the existing test that must be **changed**, not only the new ones to add.
 ```
 
 Every `missing` or `partial` entry owned by `dev` becomes a line in the plan.
-Every one owned by `qa` becomes a scenario in the matrix — subject to the limits in
+Every one owned by `qa` becomes a scenario in the matrix, subject to the limits in
 [test-budget.md](test-budget.md).

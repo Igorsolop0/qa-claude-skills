@@ -1,11 +1,11 @@
 ---
 name: pw-test-review
-description: Review Playwright tests (TypeScript/JavaScript) for known anti-patterns and reliability issues — networkidle abuse, missing await, nested describe, beforeAll with shared state, toContainText false positives, unchecked goto status, weak locators, force clicks, hardcoded sleeps, list-iteration false positives (`.all()`/`count()` without `toHaveCount`), positional and strict-mode locator ambiguity (`first`/`last`/`nth`), XPath-into-shadow-DOM. Use whenever a user asks to review a Playwright test file, snippet, PR diff, or code-smell-check a `.spec.ts` / `.test.ts` / `e2e` test, or asks "why is this test flaky", "is this test good", "anti-patterns in this playwright code", "code review playwright", or wants a second opinion on Playwright test quality. Trigger even if they don't explicitly say "review" — any time Playwright test code is shared with intent to evaluate it.
+description: Review Playwright tests (TypeScript/JavaScript) for known anti-patterns and reliability issues: networkidle abuse, missing await, nested describe, beforeAll with shared state, toContainText false positives, unchecked goto status, weak locators, force clicks, hardcoded sleeps, list-iteration false positives (`.all()`/`count()` without `toHaveCount`), positional and strict-mode locator ambiguity (`first`/`last`/`nth`), XPath-into-shadow-DOM. Use whenever a user asks to review a Playwright test file, snippet, PR diff, or code-smell-check a `.spec.ts` / `.test.ts` / `e2e` test, or asks "why is this test flaky", "is this test good", "anti-patterns in this playwright code", "code review playwright", or wants a second opinion on Playwright test quality. Trigger even if they don't explicitly say "review", any time Playwright test code is shared with intent to evaluate it.
 ---
 
 # pw-test-review
 
-Behavioral review of Playwright tests — find anti-patterns that cause flakes, false positives, slow runs, or hidden bugs. Not a stylistic linter.
+Behavioral review of Playwright tests. Find anti-patterns that cause flakes, false positives, slow runs, or hidden bugs. Not a stylistic linter.
 
 ## When this skill applies
 
@@ -16,17 +16,17 @@ Trigger on requests like:
 - "Why is this test flaky?"
 - "Code smell in this PW spec"
 - "PR review for playwright"
-- A `.spec.ts` / `.test.ts` / `e2e` file shared without explicit instructions — assume review.
+- A `.spec.ts` / `.test.ts` / `e2e` file shared without explicit instructions. Assume review.
 
 If the user shares a whole directory, scan all `.spec.ts` / `.test.ts` files; otherwise focus on what they share.
 
 ## Workflow
 
-1. **Read the test code.** For each file the user supplies — open it, look at the actual contents. Don't review off vibes.
-2. **Walk the anti-pattern catalog.** Read `references/anti-patterns.md` and check each item against the code. The catalog is organized by priority — work top-down, capture line numbers and code snippets as you go.
+1. **Read the test code.** For each file the user supplies, open it and look at the actual contents. Don't review off vibes.
+2. **Walk the anti-pattern catalog.** Read `references/anti-patterns.md` and check each item against the code. The catalog is organized by priority. Work top-down, capture line numbers and code snippets as you go.
 3. **Context-aware bumps.** If the user mentions money / iGaming / fintech / KYC / balances, raise the priority of `toContainText` and unchecked `response.status()` findings by one level. They cause silent bugs in those domains.
-4. **Write the report.** Use the structure in `references/output-template.md`. Skip empty sections. Cite line numbers. One sentence per "why" — explain mechanism, not policy.
-5. **Don't fabricate.** If a category has no findings, omit it. Better three sharp findings than ten wobbly ones. Always include a "What's good" section — tells the author what to keep.
+4. **Write the report.** Use the structure in `references/output-template.md`. Skip empty sections. Cite line numbers. One sentence per "why". Explain mechanism, not policy.
+5. **Don't fabricate.** If a category has no findings, omit it. Better three sharp findings than ten wobbly ones. Always include a "What's good" section. It tells the author what to keep.
 6. **Mutation check.** Run § Mutation check only when the user asks for it or for a full review: it runs live tests, which may create real accounts or data on the environment. Otherwise end the report with one line that offers it and names those side effects. Static review says a test *looks* right; a mutation proves it can fail.
 
 If the test folder has an `AGENTS.md` project profile (or a `CLAUDE.md` that imports it), read it first: the run command, the test id convention, the env that turns reporting off, the fixtures that create data or set auth, and whether the project uses the default structure (then walk § Project structure of the catalog) come from there.
@@ -51,7 +51,7 @@ these rules (cite them as findings only when they cause a real failure mode):
 - **Perpetual-network apps.** Apps with long-lived connections (analytics, websockets) never reach
   `networkidle`; prefer `waitUntil: "domcontentloaded"` plus a wait on the element under test.
 
-## Mutation check — prove the test can fail
+## Mutation check: prove the test can fail
 
 A test that cannot fail proves nothing. Break the test on purpose and confirm it goes red.
 
@@ -90,7 +90,7 @@ bun <skill-dir>/scripts/mutate.ts --file <file to mutate> --line <n> \
 - **Run.** It saves the original to `test-results/mut-<run id>/original.<name>`, runs `--cmd` with the `--env` overrides, `--retries=0`, `--trace=off` and `--reporter=list,json`, and restores the file only while it still holds the mutation, so a concurrent edit is never overwritten. The full output is in `test-results/mut-<run id>/run.log`; the script prints the target test's own result and error from the JSON report.
 - **Baseline.** Run the same `<run command> <spec> -g '<grep>' --project=<project> --retries=0 --trace=off` by hand without a mutation. Projects with a setup dependency run setup first; the test count in that output includes it.
 
-**Classify** — start from the script's `RESULT:` line, then read the printed error and its location, never just the exit code:
+**Classify.** Start from the script's `RESULT:` line, then read the printed error and its location, never just the exit code:
 
 - **Clean kill**: the test failed on the mutated line or on the assertion that the mutation targets.
 - **Weak kill**: `RESULT: FAILED`, but the target test failed outside the mutated assertion, for example on a different error code, a timeout in another step, or in one of its own fixtures or a network call. The test started, so this is not Invalid; it is not a kill either. Redo it with a mutation that isolates one assertion.
@@ -113,14 +113,14 @@ Report a survivor as a High finding only when it is not equivalent and no earlie
 
 ## Philosophy
 
-The user is a senior QA engineer. They value root-cause reasoning over rules. For every finding, the "why" should explain the **mechanism** by which the pattern causes a problem — not "the docs say so", not "best practice". If you can't justify a finding by mechanism, drop it.
+The user is a senior QA engineer. They value root-cause reasoning over rules. For every finding, the "why" should explain the **mechanism** by which the pattern causes a problem, not "the docs say so" or "best practice". If you can't justify a finding by mechanism, drop it.
 
-This is a **behavioral** review. Don't nitpick formatting, variable naming, semicolons, import order, or stylistic preferences — that's what ESLint and Prettier are for. Focus on patterns that cause real flakes, false positives, slow runs, or hidden bugs.
+This is a **behavioral** review. Don't nitpick formatting, variable naming, semicolons, import order, or stylistic preferences. That's what ESLint and Prettier are for. Focus on patterns that cause real flakes, false positives, slow runs, or hidden bugs.
 
 ## References
 
-- `references/anti-patterns.md` — full catalog of patterns to flag, grouped Critical → Low, with mechanism and fix for each.
-- `references/output-template.md` — exact output structure.
-- `scripts/mutate.ts` — the single-line mutation runner for § Mutation check.
+- `references/anti-patterns.md`: full catalog of patterns to flag, grouped Critical → Low, with mechanism and fix for each.
+- `references/output-template.md`: exact output structure.
+- `scripts/mutate.ts`: the single-line mutation runner for § Mutation check.
 
 Open both at the start of every review.

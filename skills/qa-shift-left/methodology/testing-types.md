@@ -40,12 +40,12 @@ Non-functional types worth naming when the change touches them:
 
 ## Positive, negative, boundary, edge
 
-- **Positive** — the requirement's happy path. One per AC, minimum.
-- **Negative** — invalid input, missing permission, unauthorized call, upstream error. The system must
+- **Positive**: the requirement's happy path. One per AC, minimum.
+- **Negative**: invalid input, missing permission, unauthorized call, upstream error. The system must
   fail in the specified way, not just "fail".
-- **Boundary** — the value exactly at, just below, and just above a limit. See
+- **Boundary**: the value exactly at, just below, and just above a limit. See
   [design-techniques.md](design-techniques.md).
-- **Edge** — rare but legal states: empty list, single item, maximum items, very long string,
+- **Edge**: rare but legal states: empty list, single item, maximum items, very long string,
   concurrent action, expired session, slow network.
 
 ## Static testing

@@ -7,11 +7,11 @@ create a new test location when an existing one fits.
 
 Before writing any file, look for where this project keeps tests and plans:
 
-1. `CLAUDE.md`, `AGENTS.md`, `README`, `CONTRIBUTING` — they often name the test folders and the
+1. `CLAUDE.md`, `AGENTS.md`, `README`, `CONTRIBUTING`. They often name the test folders and the
    case or plan format.
 2. Existing test-plan or test-case folders (`docs/`, `test-plans/`, `<tests dir>/`, or a change
-   folder with a QA section) — copy the layout and the id scheme you find.
-3. The test-management tool the team uses, if any — carry its case id as `<test-management id>`.
+   folder with a QA section). Copy the layout and the id scheme you find.
+3. The test-management tool the team uses, if any. Carry its case id as `<test-management id>`.
 
 No convention found: write the plan to `test-plan.md` next to the change document (or the working
 directory when the input is an issue or pasted text), or print it in the reply.
@@ -60,7 +60,7 @@ Promote to the live suite only when all of these hold:
 1. The behavior is on the critical path: the flows the business cannot work without (for a web shop:
    sign-up and login, search, checkout, payment), or a backend contract the frontend cannot work
    without.
-2. It would still be worth running next month — live specs are regression assets, not one-off proofs.
+2. It would still be worth running next month. Live specs are regression assets, not one-off proofs.
 3. Mocks cannot prove it: a real session, real catalogue, real API gateway, or real content is required.
 4. It can run without manual setup and without polluting production data beyond a disposable test
    account.

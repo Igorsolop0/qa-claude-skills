@@ -1,29 +1,29 @@
-# Example — spec "Shop home page" (web shop)
+# Example: spec "Shop home page" (web shop)
 
 Condensed plan. Shows the shape and the reasoning, not a full artifact.
 
-## Layer 0 — memory
+## Layer 0. memory
 
-- Similar work: the category page and the sticky header specs — both already have test cases.
+- Similar work: the category page and the sticky header specs. Both already have test cases.
 - Known risks: category links depend on seeded catalogue content; a missing seed reads as a product defect.
 - Existing coverage: `<tests dir>/e2e/home.spec.ts` covers the guest header and the category tab order.
 - Reusable: helpers (`openGuestHome`, `expectHomeMainContentOrder`), profiles `guest` and `registered-user`.
 
-## Layer 1 — feature container
+## Layer 1. feature container
 
 - What changes: the home page composes existing capabilities (banner slider, category tabs, quick-action row, product sliders) instead of a bespoke page shell.
 - Scope: all variants.
 - Profiles: `guest`, `registered-user`.
 - Dependencies: CMS page content, product catalogue, header, footer.
-- Unknown: how many product sliders are published in a given environment — treated as an assumption, not asserted exactly.
+- Unknown: how many product sliders are published in a given environment. It is treated as an assumption, not asserted exactly.
 
-## Layer 2 — testing types
+## Layer 2. testing types
 
 - Functional, black box, positive and negative.
 - White box at unit level for the block-order mapper.
 - Excluded: performance (no new upstream call), security (no new auth surface), accessibility (covered by a separate visual and a11y review).
 
-## Layer 3 — techniques
+## Layer 3. techniques
 
 | Technique | Slice it cuts |
 | --- | --- |
@@ -33,13 +33,13 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 | Pairwise | `{small, large} × {guest, registered-user}` instead of the full matrix |
 | Error guessing | Empty CMS collection, missing translation, unseeded category link |
 
-## Layer 4 — principles and risk
+## Layer 4. principles and risk
 
 - Risk-based and early testing; defect clustering around CMS-driven content.
 - Top risks: unseeded category link (regression, high likelihood), block order drifting per breakpoint (ux, medium), signed-in chrome leaking into the guest view (auth, low likelihood but high impact).
 - Order: block composition first, then per-profile chrome, then breakpoint bands.
 
-## Layer 5 — scenario set (must only)
+## Layer 5. scenario set (must only)
 
 | ID | Scenario | Type | Technique | Level | Destination | Rationale |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,10 +54,10 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 
 | Level | Status | Owner | Evidence / action |
 | --- | --- | --- | --- |
-| `unit` | `covered` | dev | `src/…/home-blocks.test.ts` — both bands asserted on the mapper |
+| `unit` | `covered` | dev | `src/…/home-blocks.test.ts`, both bands asserted on the mapper |
 | `component` | `missing` | dev | Recommend a render test: row present on small, absent on large |
 | `api` | `not-applicable` | qa | No endpoint involved; composition is server-rendered from CMS content |
-| `mocked-e2e` | `missing` | dev | `TC-HOME-003/004` — one case per band with mock profiles |
+| `mocked-e2e` | `missing` | dev | `TC-HOME-003/004`, one case per band with mock profiles |
 | `e2e-live` | `not-applicable` | qa | Band behavior is deterministic on mocks; a live run adds cost, not signal |
 
 `dev` on the `mocked-e2e` row means the developer with their agent, per `methodology/test-budget.md`:
@@ -77,17 +77,17 @@ Challenge phase:
 - S-6 cannot move down: only the deployed build with live CMS content proves the page composes in production-like conditions.
 - No API scenarios: this change adds no endpoint. The page reads CMS content already covered by its own contract tests.
 
-Notes: "UI composition change — the base grows on the developer side once the mapper and the
+Notes: "UI composition change. The base grows on the developer side once the mapper and the
 component test land."
 
 ## Handoff
 
 - Mocked cases: `TC-HOME-001`, `TC-HOME-002` → the project's test-case location (or the "Mocked cases" section of `test-plan.md`).
 - Deferred: both, backend mode `mock required`, pickup condition "real test user available".
-- Live suite: `TC-HOME-001` only. `TC-HOME-002` (tab order) already exists — reused, not duplicated.
-- Not promoted to the live suite: breakpoint matrix and empty-state cases. They fail promotion question 3 — mocks prove them, and live runs would only add cost.
+- Live suite: `TC-HOME-001` only. `TC-HOME-002` (tab order) already exists and is reused, not duplicated.
+- Not promoted to the live suite: breakpoint matrix and empty-state cases. They fail promotion question 3. Mocks prove them, and live runs would only add cost.
 - Recommended to the developer: component render test for the quick-action row (see the ladder above).
 
 ## Verdict
 
-`ready_to_implement` — every AC has a `must` scenario; the only open question (number of published sliders) is recorded as an assumption and does not block implementation.
+`ready_to_implement`: every AC has a `must` scenario; the only open question (number of published sliders) is recorded as an assumption and does not block implementation.

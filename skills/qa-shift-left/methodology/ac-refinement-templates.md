@@ -1,6 +1,6 @@
 # AC Refinement Templates
 
-When an AC fails the quality rubric, propose a rewrite. Never silently replace the original — the
+When an AC fails the quality rubric, propose a rewrite. Never silently replace the original. The
 author confirms it.
 
 ## Standard Given/When/Then

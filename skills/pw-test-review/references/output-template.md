@@ -36,5 +36,5 @@ Use this exact structure. Skip sections that have no findings.
 
 - Not a stylistic linter (variable names, import order, semicolons). Use the project's existing linter for that.
 - Not a recommendation to rewrite working code just because a different pattern exists.
-- Not a place to quote docs. Explain the **mechanism** — the reader is senior, they need the why.
+- Not a place to quote docs. Explain the **mechanism**. The reader is senior and needs the why.
 - Not a place to say "this might be flaky" without a reason. Say what flake it'll cause and under what condition.

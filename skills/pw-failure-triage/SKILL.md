@@ -136,10 +136,10 @@ Answer in the language the user writes in. End with the lines you propose for `A
 
 ## References
 
-- [references/classification.md](references/classification.md) — evidence per class, tie-breakers,
+- [references/classification.md](references/classification.md): evidence per class, tie-breakers,
   a worked example (7 failures, 4 classes).
-- [references/healing.md](references/healing.md) — allowed fixes per failure shape, verification,
+- [references/healing.md](references/healing.md): allowed fixes per failure shape, verification,
   stop rules.
-- [references/routine.md](references/routine.md) — when to run the suites and plug triage in.
-- [references/report-template.md](references/report-template.md) — output format.
-- `scripts/` — the evidence collector (`cli.ts`) with its unit tests (`bun test scripts/`).
+- [references/routine.md](references/routine.md): when to run the suites and plug triage in.
+- [references/report-template.md](references/report-template.md): output format.
+- `scripts/`: the evidence collector (`cli.ts`) with its unit tests (`bun test scripts/`).

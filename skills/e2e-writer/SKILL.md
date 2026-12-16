@@ -76,7 +76,7 @@ tests/e2e/<area>/<scenario>.spec.ts     specs only: they call page objects, neve
 
 ESLint (`npm run lint`) enforces the spec rules; the bootstrap added them.
 
-## Step 1 — Read the project
+## Step 1. Read the project
 
 - `AGENTS.md`: profile, conventions, roles, what must not be touched, the line about the browser.
 - `src/fixtures/`: the names you may use. `src/config/tags.ts`: the tags.
@@ -89,7 +89,7 @@ ESLint (`npm run lint`) enforces the spec rules; the bootstrap added them.
 No `AGENTS.md` (or `CLAUDE.md`) or no fixtures: stop and say the project needs
 `pw-project-bootstrap` first.
 
-## Step 2 — First browser test only: set up the browser part
+## Step 2. First browser test only: set up the browser part
 
 Skip this step when `tests/e2e/` already has a spec.
 
@@ -115,7 +115,7 @@ A product whose API cannot create accounts and whose session cannot be set from 
 and fall back to one login through the login page per role in a setup project (templates, last
 section).
 
-## Step 3 — Understand the scenario
+## Step 3. Understand the scenario
 
 From the user's sentence work out, and ask only for what you cannot:
 
@@ -141,7 +141,7 @@ line: "A long test that goes red does not say where it broke; short tests build 
 one is made of." The user decides at the stop in step 5: when they still want the whole flow now,
 write it with a `test.step` per stage and its data from fixtures.
 
-## Step 4 — Look at the real pages
+## Step 4. Look at the real pages
 
 Never write a locator from memory, from the product's source, or from a similar page. For every
 page the scenario touches:
@@ -179,7 +179,7 @@ When a name repeats on the screen, scope the locator to its region first:
 A control with no role, no label and no test id is a **finding** (it is also an accessibility
 defect). Report it in step 5; do not build a clever selector around it silently.
 
-## Step 5 — Propose the tests and wait
+## Step 5. Propose the tests and wait
 
 Budget: **one or two browser tests per scenario.** A browser test is slow and breaks for more
 reasons than an API test, so it earns its place only for what cannot be checked below the
@@ -209,7 +209,7 @@ assert, and the data the fixtures create, not just the title. Until that yes, wr
 scenario: no page object, fixture, builder or spec. Only the files listed in step 2, the
 `AGENTS.md` Browser line and the throwaway look spec may exist before it.
 
-## Step 6 — Write
+## Step 6. Write
 
 Read [references/playwright-rules.md](references/playwright-rules.md) first.
 
@@ -264,7 +264,7 @@ Specs:
 - Find your own data on the page by its unique name, never by position ("the first row").
 - Two roles: `async ({ adminApp, memberApp }) => { await test.step('admin …'); await test.step('member …'); }`.
 
-## Step 7 — Check, run and classify every red test
+## Step 7. Check, run and classify every red test
 
 Run `npm run typecheck`, `npm run lint` and `npx playwright test --project=e2e <file>`. Fix every
 lint error in the files you touched. On a failure read the error and, when it is not obvious, the
@@ -281,7 +281,11 @@ snapshot of the page at that moment (`error-context.md` in `test-results/`). Say
 Then run the new spec three times in a row (`--repeat-each=3`). Anything not green three times is
 unstable.
 
-## Step 8 — Prove each test can fail
+When the scenario reloads the page, redirects, or depends on storage or cookies, run it once more in
+WebKit (`npx playwright install webkit`, then `--browser=webkit` or a `webkit` project). Browsers
+differ most in these places: a fix can pass in Chromium and send a request twice in WebKit.
+
+## Step 8. Prove each test can fail
 
 For every new test, break the final expectation on purpose (expect another text, another page),
 run it, see it fail for that reason, restore it by undoing your own edit, and run again. When the
@@ -290,7 +294,7 @@ spec. For a "does not see" check, flipping it proves little: show instead that t
 finds the element where it should exist (another role, another state).
 Tell the user in plain words what each test would catch.
 
-## Step 9 — Record what you learned
+## Step 9. Record what you learned
 
 Report: the tests, the page objects and fixtures added, findings, the commands to run them.
 

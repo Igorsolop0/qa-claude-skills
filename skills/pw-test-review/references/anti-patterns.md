@@ -1,14 +1,14 @@
 # Anti-pattern catalog
 
-Walk through the test code and flag the following. Categorize each finding by priority (Critical / High / Medium / Low). If a priority bucket is empty, omit it from the report — don't pad.
+Walk through the test code and flag the following. Categorize each finding by priority (Critical / High / Medium / Low). If a priority bucket is empty, omit it from the report. Don't pad.
 
 ## Table of contents
 
-- [Critical](#critical) — almost certainly causes problems
-- [High](#high) — strong code smell
-- [Medium](#medium) — worth fixing but not urgent
-- [Low](#low) — nice-to-have / cosmetic
-- [Project structure](#project-structure) — only when the project uses the default structure
+- [Critical](#critical): almost certainly causes problems
+- [High](#high): strong code smell
+- [Medium](#medium): worth fixing but not urgent
+- [Low](#low): nice-to-have / cosmetic
+- [Project structure](#project-structure): only when the project uses the default structure
 - [Context-aware priority bumps](#context-aware-priority-bumps)
 
 ---
@@ -22,23 +22,23 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 2. Missing `await` on a Playwright async call
 
-- **Why:** floating promise — the test continues past the line, and ordering becomes nondeterministic. Classic root cause of "passes locally, flaky on CI".
+- **Why:** floating promise. The test continues past the line, and ordering becomes nondeterministic. Classic root cause of "passes locally, flaky on CI".
 - **Fix:** add `await`. If the project lints with Biome, suggest enabling its `noFloatingPromises` rule (or `@typescript-eslint/no-floating-promises` under ESLint) so this is caught automatically, but do not treat a missing lint rule as a finding.
 
 ### 3. `page.waitForTimeout(N)` with a hardcoded number
 
 - **Why:** sleeping for a fixed time is the textbook flaky pattern. Either too short (flaky on slow CI) or too long (slow suite). Playwright has built-in auto-waiting; this disables it.
-- **Fix:** wait for the actual condition — `await expect(...).toBeVisible()`, `await page.waitForLoadState('load')`, or wait for a network response with `page.waitForResponse(...)`.
+- **Fix:** wait for the actual condition: `await expect(...).toBeVisible()`, `await page.waitForLoadState('load')`, or wait for a network response with `page.waitForResponse(...)`.
 
 ### 21. `.all()` / `count()` loop with no `toHaveCount` guard
 
-- **Why:** `locator.all()` and `count()` do **not** auto-wait — they return whatever exists at
+- **Why:** `locator.all()` and `count()` do **not** auto-wait. They return whatever exists at
   call time. On a list that hasn't rendered yet, or is legitimately empty, `all()` returns `[]`,
   the `for…of` body never runs, every assertion inside is skipped, and the test goes **green
   without checking anything**. Same trap with `if (await locator.count() > 0) { … }`. This is a
-  false *pass* — the worst failure mode, because a broken feature ships green.
-- **Fix:** assert the expected size first with an auto-waiting matcher —
-  `await expect(locator).toHaveCount(n)` — *then* iterate. For "at least one", guard with
+  false *pass*, the worst failure mode, because a broken feature ships green.
+- **Fix:** assert the expected size first with an auto-waiting matcher,
+  `await expect(locator).toHaveCount(n)`, *then* iterate. For "at least one", guard with
   `await expect(locator.first()).toBeVisible()` before the loop. Never let the loop body be the
   only assertion.
 
@@ -49,7 +49,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 ### 4. `beforeAll` / `afterAll` with shared mutable state
 
 - **Why:** Playwright runs tests in parallel worker processes. `beforeAll` runs **once per worker**, not once globally. Any shared variable initialized in `beforeAll` is duplicated per worker, and order between workers is undefined.
-- **Fix:** move to `beforeEach` (cheap thanks to browser contexts), or use worker-scoped fixtures, or — better — make each test self-contained.
+- **Fix:** move to `beforeEach` (cheap thanks to browser contexts), or use worker-scoped fixtures, or, better, make each test self-contained.
 
 ### 5. Nested `describe` blocks
 
@@ -58,43 +58,43 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 6. `toContainText(...)` where exact match is intended
 
-- **Why:** substring match. `"$100"` passes `toContainText("$1")`. Especially dangerous for prices, balances, currencies, IDs — all over iGaming and fintech.
+- **Why:** substring match. `"$100"` passes `toContainText("$1")`. Especially dangerous for prices, balances, currencies, IDs. They are everywhere in iGaming and fintech.
 - **Fix:** `toHaveText(exact)` for exact equality. Reserve `toContainText` for genuinely partial matches and add a comment why.
 
 ### 7. Unchecked `response.status()` after `page.goto()`
 
 - **Why:** `goto()` resolves with a 4xx/5xx and does NOT throw. A test that "navigates" to a 500 page and then asserts the page title might still pass on a generic title.
-- **Fix:** `const response = await page.goto(url); expect(response.status()).toBe(200);` — at least for navigation to protected/critical pages.
+- **Fix:** `const response = await page.goto(url); expect(response.status()).toBe(200);`. Do this at least for navigation to protected/critical pages.
 
 ### 8. `click({ force: true })` without justification
 
-- **Why:** `force: true` disables actionability checks (element visible, stable, attached, receiving events). It's a sledgehammer that masks real bugs — buttons that "click" in tests but users can't interact with.
+- **Why:** `force: true` disables actionability checks (element visible, stable, attached, receiving events). It's a sledgehammer that masks real bugs: buttons that "click" in tests but users can't interact with.
 - **Fix:** figure out why the element isn't actionable. Usually it's a covering overlay, animation, or wrong locator. If `force` truly is needed (e.g., scroll-into-view edge case), add a code comment with the reason.
 
 ### 9. `toContainText` on a plain string (not a Locator)
 
-- **Why:** `toContainText` is a Locator matcher. Calling `expect('some string').toContainText(...)` is either a type error or silently always passes — depending on setup.
+- **Why:** `toContainText` is a Locator matcher. Calling `expect('some string').toContainText(...)` is either a type error or silently always passes, depending on setup.
 - **Fix:** for plain strings use `toContain` (Jest-style) or `toMatch`/`toEqual`.
 
 ### 22. Positional `first()` / `last()` / `nth(i)` on reorderable content
 
-- **Why:** positional locators bind to DOM order, not identity. The moment the list re-sorts —
-  new item, async load, a changed default sort — `nth(2)` points at a different row and the test
+- **Why:** positional locators bind to DOM order, not identity. A new item, an async load or a changed
+  default sort re-orders the list. Then `nth(2)` points at a different row and the test
   asserts against the wrong entity, passing or failing for the wrong reason. Common in tables,
   feeds, leaderboards, transaction lists.
-- **Fix:** locate by something stable on the row — `getByRole('row', { name })`,
+- **Fix:** locate by something stable on the row: `getByRole('row', { name })`,
   `.filter({ hasText })`, a `data-testid`. Reserve positional locators for genuinely identical,
   orderless element sets (e.g. N unnamed inputs) and wrap them in a named accessor with a comment.
 
 ### 23. Using `.first()` to silence a strict-mode violation
 
-- **Why:** when a locator matches more than one element, strict mode throws on **actions** — a
+- **Why:** when a locator matches more than one element, strict mode throws on **actions**, a
   deliberate signal that the selector is ambiguous. `.first()` / `.nth(0)` suppresses it, and the
   test then drives whatever element happens to be first, which is non-deterministic across
   renders. Web-first assertions like `toHaveText`/`toHaveValue` also throw strict-mode violations
   on multi-match; `toBeVisible`/`toBeAttached` instead resolve against any matching node, which
-  hides the ambiguity differently — neither outcome is what you want.
-- **Fix:** make the locator unique — add an accessible name, `.filter(...)`, or scope to a parent
+  hides the ambiguity differently. Neither outcome is what you want.
+- **Fix:** make the locator unique: add an accessible name, `.filter(...)`, or scope to a parent
   container. Treat a strict-mode violation as "my selector is wrong", not "add `.first()`".
 
 ---
@@ -114,7 +114,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 12. `page.goto(url)` with `timeout: 0` not overridden
 
-- **Why:** default 0 means "wait the full test timeout" — often 60s. Not infinite, but big. Can mask a hang.
+- **Why:** default 0 means "wait the full test timeout", often 60s. Not infinite, but big. Can mask a hang.
 - **Fix:** set `navigationTimeout` explicitly in `playwright.config.ts` (10–30s typical), or pass `timeout` to the specific `goto`.
 
 ### 13. Hardcoded URLs instead of `baseURL`
@@ -127,12 +127,12 @@ Walk through the test code and flag the following. Categorize each finding by pr
 ### 14. Hardcoded test data that collides on rerun
 
 - **Why:** fixed email like `newuser@test.com` works the first time, fails the second (already exists). Looks flaky, but it's deterministic and a data-cleanup problem.
-- **Fix:** generate a unique, prefixed value per run — \`qa-pw-${crypto.randomUUID()}\` — so leftovers are filterable, or use a fixture that creates the user.
+- **Fix:** generate a unique, prefixed value per run, such as \`qa-pw-${crypto.randomUUID()}\`, so leftovers are filterable, or use a fixture that creates the user.
 
 ### 15. Test creates a server/chain-side artifact but never surfaces its identifier in the report
 
-- **Why:** when a spec mints a downstream artifact whose ID is only known at runtime — an on-chain address, a created user ID, a transaction hash, an order number, an uploaded file URL — and that ID never lands in `testInfo.annotations` or `testInfo.attach()`, the report becomes a dead end. Whoever opens it later (CI failure triage, flake investigation, "did the test actually do what it claimed") has to dig through `console.log` output, traces, or screenshots to find the value, then paste it into the dApp/admin/DB manually. On long-running suites this is the difference between a 30-second verification and a 10-minute hunt.
-- **Fix:** the moment the test learns the identifier (after the URL settles, after the API response, after the success modal), call `testInfo.annotations.push({ type: '<thing>', description: <id-or-url> })` so it renders at the top of the HTML report. Add `testInfo.attach('<thing> url', { body: url, contentType: 'text/plain' })` if you also want a copy-paste attachment. If the same value is needed in multiple specs, do it once in the fixture that produces it — not in each spec.
+- **Why:** when a spec mints a downstream artifact whose ID is only known at runtime, such as an on-chain address, a created user ID, a transaction hash, an order number, or an uploaded file URL, and that ID never lands in `testInfo.annotations` or `testInfo.attach()`, the report becomes a dead end. Whoever opens it later (CI failure triage, flake investigation, "did the test actually do what it claimed") has to dig through `console.log` output, traces, or screenshots to find the value, then paste it into the dApp/admin/DB manually. On long-running suites this is the difference between a 30-second verification and a 10-minute hunt.
+- **Fix:** the moment the test learns the identifier (after the URL settles, after the API response, after the success modal), call `testInfo.annotations.push({ type: '<thing>', description: <id-or-url> })` so it renders at the top of the HTML report. Add `testInfo.attach('<thing> url', { body: url, contentType: 'text/plain' })` if you also want a copy-paste attachment. If the same value is needed in multiple specs, do it once in the fixture that produces it, not in each spec.
 
 ### 24. Brittle locator chains (extends rule 10)
 
@@ -145,7 +145,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 ### 25. XPath against components rendering into shadow DOM
 
 - **Why:** `getBy*` and CSS pierce open shadow roots; **XPath does not**. An XPath selector
-  silently fails to find elements inside web components — common in design-system or
+  silently fails to find elements inside web components. This is common in design-system or
   widget-heavy apps, and the failure looks like a flake rather than a wrong selector.
 - **Fix:** use `getBy*` or CSS for anything that may render into shadow DOM. If you see XPath
   used against a component that renders into shadow DOM, flag it as broken-by-design, not just
@@ -185,7 +185,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 17. Comments explaining `await`
 
-- If you see `// await is needed here because async` — that's noise. Remove.
+- If you see `// await is needed here because async`, that's noise. Remove.
 
 ### 18. Captured response that's never asserted on
 
@@ -194,11 +194,11 @@ Walk through the test code and flag the following. Categorize each finding by pr
 ### 19. Global test-data file (`testData.ts` / `fixtures.ts` / `data.ts`)
 
 - **Why:** when one file aggregates presets/users/payloads from multiple unrelated flows, every spec imports the union, every change touches the same file, and the test data becomes a god object. Renaming a single preset cascades into specs that should have nothing to do with it.
-- **Fix:** one builder file per topic (`test-data/accounts.ts`, `test-data/tickets.ts`), each owned by the domain that uses it; follow the project's own place when it has one. `tests/` holds specs only. Lift only true cross-domain atoms (durations, enums, hard ceilings) into one domain-scoped constants file — still not one mega-file.
+- **Fix:** one builder file per topic (`test-data/accounts.ts`, `test-data/tickets.ts`), each owned by the domain that uses it; follow the project's own place when it has one. `tests/` holds specs only. Lift only true cross-domain atoms (durations, enums, hard ceilings) into one domain-scoped constants file, still not one mega-file.
 
 ### 20. Separate `locators/` folder or `*.locators.ts` file
 
-- **Why:** extracting locators away from the Page Object that owns them adds an import edge without payoff — the locator and the action that uses it now drift independently, and you can't see in one place what a page exposes. The "swap locators per environment" use case rarely materialises.
+- **Why:** extracting locators away from the Page Object that owns them adds an import edge without payoff. The locator and the action that uses it now drift independently, and you can't see in one place what a page exposes. The "swap locators per environment" use case rarely materialises.
 - **Fix:** locators are `get`-properties on the POM/Component class. If you need environment-conditional selectors, branch inside the getter, not via a parallel file tree.
 
 ### 28. Page Object method that only forwards one call
@@ -269,12 +269,12 @@ that `npm run lint` would have caught it, and check that CI runs lint.
 
 When the user mentions any of: **money, balances, transactions, KYC, iGaming, fintech, payments, wallets**, raise the priority of these findings by one level (Medium → High, High → Critical):
 
-- `toContainText` on numeric values (rule 6) — substring match on `"950"` can match `"9509"`.
-- Unchecked `response.status()` (rule 7) — silent 5xx on a wallet page can keep tests green while real users see a broken balance.
-- Hardcoded URLs (rule 13) — accidentally pointing staging tests at prod with real money is a Sev-1 incident.
-- Expected value computed the way the app computes it (rule 26) — a wrong wager or bonus formula
+- `toContainText` on numeric values (rule 6): substring match on `"950"` can match `"9509"`.
+- Unchecked `response.status()` (rule 7): silent 5xx on a wallet page can keep tests green while real users see a broken balance.
+- Hardcoded URLs (rule 13): accidentally pointing staging tests at prod with real money is a Sev-1 incident.
+- Expected value computed the way the app computes it (rule 26): a wrong wager or bonus formula
   passes the test that copies it.
-- `.all()` / `count()` loop with no `toHaveCount` guard (rule 21) — a silent false pass over a
+- `.all()` / `count()` loop with no `toHaveCount` guard (rule 21): a silent false pass over a
   balances / transactions / bets list keeps the suite green while the feature is broken. In these
   domains an empty-list false pass is a Critical, not a Critical-only-in-theory.
 

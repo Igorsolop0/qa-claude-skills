@@ -24,7 +24,7 @@ budget in [test-budget.md](test-budget.md).
 | Payload → view-model mapping | `unit` | Mapper contract, no I/O |
 | Permission or eligibility predicate, no I/O | `unit` | Logic only |
 | Rendering of one component, given props | `component` | No browser or backend needed |
-| HTTP status, envelope shape, response schema | `api` | Contract test — no UI |
+| HTTP status, envelope shape, response schema | `api` | Contract test, no UI |
 | Auth enforcement on an endpoint (missing or wrong credential) | `api` | Negative contract test |
 | Response differs per access profile | `api` | One contract test per profile beats duplicated UI runs |
 | State persisted after a request | `api` | Verify through a read endpoint |
@@ -43,14 +43,14 @@ budget in [test-budget.md](test-budget.md).
   both; they cover different facets.
 - Default 1–3 tests per AC. More than 3 means the AC should be split.
 - A scenario that needs real payments, real user data, or a third-party sandbox is not automatically
-  `e2e-live` — first ask whether a contract test against the same service proves it.
+  `e2e-live`. First ask whether a contract test against the same service proves it.
 
 ## `rationale_for_level` is mandatory
 
 Examples:
 
-- "Pure predicate over coupon state — no I/O."
+- "Pure predicate over coupon state, no I/O."
 - "Asserts the API returns the per-profile response; UI adds nothing."
-- "Sign-up through the live auth stack — mocks cannot prove session persistence."
+- "Sign-up through the live auth stack. Mocks cannot prove session persistence."
 
 The field forces a deliberate choice and makes the budget challenge productive.
