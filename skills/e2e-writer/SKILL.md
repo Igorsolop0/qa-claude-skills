@@ -281,6 +281,10 @@ snapshot of the page at that moment (`error-context.md` in `test-results/`). Say
 Then run the new spec three times in a row (`--repeat-each=3`). Anything not green three times is
 unstable.
 
+When the scenario reloads the page, redirects, or depends on storage or cookies, run it once more in
+WebKit (`npx playwright install webkit`, then `--browser=webkit` or a `webkit` project). Browsers
+differ most in these places: a fix can pass in Chromium and send a request twice in WebKit.
+
 ## Step 8 — Prove each test can fail
 
 For every new test, break the final expectation on purpose (expect another text, another page),

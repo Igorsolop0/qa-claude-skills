@@ -12,6 +12,7 @@ A browser test is honest when it fails if a user would see the product wrong, an
 | Find your item by its unique name | `rows.first()`, `nth(0)` | Other people's data moves positions |
 | Assert what the user sees after the action | Assert that the click "worked" | A click always works; the outcome may not |
 | Reload or open the page again for "it was saved" | Trust the screen right after saving | The screen can show what was typed without storing it |
+| Assert what the user sees and the side effects they would notice ("the code is sent once") | Assert how the product gets there ("the page loads exactly once") | A test written before the fix must pass for every correct fix, not only the one you imagined |
 
 A status or another fixed value has two forms: the value in the API (`in_progress`) and the label
 on screen ("In progress"). Look the label up once, record the mapping in `AGENTS.md`, and assert

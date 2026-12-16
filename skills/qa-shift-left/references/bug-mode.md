@@ -27,6 +27,10 @@ Record in `feature_framing`:
 - `what_changes` — the exact function, component, or handler being modified
 - `dependencies` — what else that code touches
 - Whether the fix is isolated or cross-cutting (several packages, several variants)
+- Every entry point where the user meets the defect. The report names one path; the code that
+  causes the defect usually serves several (a second login page, the page after login, a deep
+  link). Reproduce the defect on each path you find and keep only the paths where it shows. A plan
+  that covers the reported path alone misses the rest of the bug.
 
 ## 2. AC extraction for bugs
 
@@ -46,6 +50,10 @@ source: "implicit — derived from the Expected behavior section"
 Apply the same quality rubric. Bugs often fail `measurable` ("it should work properly") — propose a
 concrete rewrite.
 
+Write the expected behavior as what the user sees, not as how the fix works. "The page shows the
+school's colors without a manual reload" lets the developer choose the fix. "The page loads exactly
+once" decides the fix for them, and a correct fix that reloads once will fail it.
+
 ## 3. Scenario pattern: RED / GREEN / REGRESSION
 
 **RED** — proves the defect exists; fails before the fix.
@@ -58,10 +66,17 @@ Same path, correct expected outcome; priority `must`; usually 1:1 with each AC.
 Same function with other inputs, other callers of the changed code, other access profiles or variants;
 priority `should`; sourced from the codebase pass, not from imagination.
 
+**FIX-RISK** — guards against what a likely fix breaks. Ask how a developer would probably fix the
+defect, and what that fix does to the user's path. A fix that reloads the page, retries a request or
+redirects can repeat an action that must happen once: a one-time code sent twice, a form submitted
+twice, a payment charged twice. Assert the side effect a user or the backend would notice ("the code
+is sent once"), not the mechanism. Priority `must` when the repeated action cannot be undone.
+
 ```json
 { "id": "RED-1", "scenario": "...", "type": "negative", "level": "unit" },
 { "id": "GREEN-1", "scenario": "...", "type": "positive", "level": "unit" },
-{ "id": "REG-1", "scenario": "...", "type": "positive", "level": "api" }
+{ "id": "REG-1", "scenario": "...", "type": "positive", "level": "api" },
+{ "id": "FIX-RISK-1", "scenario": "...", "type": "negative", "level": "e2e-live" }
 ```
 
 ## 4. Level and budget rules
