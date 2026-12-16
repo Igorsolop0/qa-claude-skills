@@ -78,8 +78,8 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 22. Positional `first()` / `last()` / `nth(i)` on reorderable content
 
-- **Why:** positional locators bind to DOM order, not identity. The moment the list re-sorts, for example from a
-  new item, async load, or a changed default sort, `nth(2)` points at a different row and the test
+- **Why:** positional locators bind to DOM order, not identity. A new item, an async load or a changed
+  default sort re-orders the list. Then `nth(2)` points at a different row and the test
   asserts against the wrong entity, passing or failing for the wrong reason. Common in tables,
   feeds, leaderboards, transaction lists.
 - **Fix:** locate by something stable on the row: `getByRole('row', { name })`,
