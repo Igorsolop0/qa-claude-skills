@@ -2,12 +2,110 @@
   "project_dir": ".",
   "test_dir": ".",
   "test_dir_exists": true,
+  "test_dir_candidates": [],
   "instruction_file": "./AGENTS.md",
   "instruction_files": [
     "./AGENTS.md",
     "./CLAUDE.md"
   ],
   "run_dir": ".qa-coordinator-runs",
+  "connections": [
+    {
+      "profile": "gpt",
+      "family": "openai",
+      "connected": true,
+      "allowed": true,
+      "via": "codex-cli",
+      "reason": null,
+      "how_to_connect": []
+    },
+    {
+      "profile": "gemini",
+      "family": "google",
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "family \"google\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": [
+        "add \"google\" to allowed_families in qa-coordinator.project.json"
+      ]
+    },
+    {
+      "profile": "claude",
+      "family": "anthropic",
+      "connected": true,
+      "allowed": false,
+      "via": "claude-cli",
+      "reason": "family \"anthropic\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": []
+    },
+    {
+      "profile": "deepseek",
+      "family": "deepseek",
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "family \"deepseek\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": [
+        "add \"deepseek\" to allowed_families in qa-coordinator.project.json"
+      ]
+    },
+    {
+      "profile": "glm",
+      "family": "zhipu",
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "family \"zhipu\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": [
+        "add \"zhipu\" to allowed_families in qa-coordinator.project.json"
+      ]
+    },
+    {
+      "profile": "openrouter",
+      "family": null,
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "profile \"openrouter\" has no model family, so qa-coordinator.project.json cannot allow it",
+      "how_to_connect": [
+        "give \"openrouter-api\" a model id whose vendor is recognised, or set \"gateway\": false and \"family\" on it in models.json"
+      ]
+    },
+    {
+      "profile": "xai",
+      "family": "xai",
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "family \"xai\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": [
+        "add \"xai\" to allowed_families in qa-coordinator.project.json"
+      ]
+    },
+    {
+      "profile": "opencode",
+      "family": null,
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "profile \"opencode\" has no model family, so qa-coordinator.project.json cannot allow it",
+      "how_to_connect": [
+        "give \"opencode-cli\" a model id whose vendor is recognised, or set \"gateway\": false and \"family\" on it in models.json"
+      ]
+    },
+    {
+      "profile": "ollama",
+      "family": "local",
+      "connected": false,
+      "allowed": false,
+      "via": null,
+      "reason": "family \"local\" is not allowed by qa-coordinator.project.json",
+      "how_to_connect": [
+        "add \"local\" to allowed_families in qa-coordinator.project.json"
+      ]
+    }
+  ],
   "ok": true,
   "missing_required": [],
   "missing_recommended": [
