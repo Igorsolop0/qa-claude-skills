@@ -96,9 +96,9 @@ When the user picks a spec and a level, run the whole chain. The user does not c
 - **Write.** A subagent with `e2e-writer` (E2E) or `api-contract-writer` (API). It follows the
   project's conventions and runs the new tests.
 - **Review.** A fresh subagent with `pw-test-review` (E2E) or `api-contract-reviewer` (API).
-  Then, when `coordinator_status` shows an allowed reviewer of another family, send the diff and
-  the test output to it through `ask_model` with `author_profile` set to your own family. The
-  reviewer sees only the prompt: build it from `${CLAUDE_SKILL_DIR}/templates/review-brief.md`
+  Then call `route_qa_task` with the lane and `author_profile: "claude"` (the profile that wrote
+  the tests), and send the diff and the test output to the reviewer it recommends through
+  `ask_model`. When it recommends none, say so in the report. The reviewer sees only the prompt: build it from `${CLAUDE_SKILL_DIR}/templates/review-brief.md`
   and paste the requirement, the files and the real test output in full.
 - **Fix.** Fix the blocking findings, run the tests again, and report what is covered, the test
   result, and what each reviewer said.
