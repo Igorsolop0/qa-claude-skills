@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// qa-coordinator MCP server v0.3.0 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
+// qa-coordinator MCP server v0.4.0 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
 // Tools: project_doctor, coordinator_status, connect_model, route_qa_task, ask_model, ask_gpt, ask_gemini.
 // All ask_* calls are report-only: reviewers return findings and never edit project files.
 
@@ -22,7 +22,7 @@ import {
 import { runDoctor } from "./doctor.mjs";
 import { connectModel } from "./connect.mjs";
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
@@ -32,7 +32,7 @@ const LANES = {
     author_candidates: ["claude", "gpt", "opencode"],
     review_candidates: ["gpt", "deepseek", "glm", "gemini", "openrouter", "xai", "ollama", "claude", "opencode"],
     bias_candidates: ["gemini", "deepseek", "glm", "gpt", "xai", "openrouter", "claude", "opencode", "ollama"],
-    summary: "Generate Playwright API or E2E tests via qa-skills, then independently review.",
+    summary: "Generate Playwright API or E2E tests with the bundled writer skills, then independently review.",
   },
   "api-contract-review": {
     skill: "api-contract-reviewer",

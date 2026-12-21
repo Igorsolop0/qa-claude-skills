@@ -352,7 +352,7 @@ test("OpenAI-compatible (DeepSeek/GLM/Ollama) and Gemini API transports", async 
     assert.equal(rGlm.text, "OK:/api/paas/v4/chat/completions:check assertions");
     assert.equal(mock.requests[0].headers.authorization, "Bearer secret-glm-token");
     assert.equal(mock.requests[0].body.messages[0].role, "system");
-    assert.equal(mock.requests[0].body.max_tokens, 8000);
+    assert.equal(mock.requests[0].body.max_tokens, 16384);
 
     const rOllama = await askProfile("ollama", "local check", { configPath: cfgPath, env, cwd: dir });
     assert.equal(rOllama.text, "OK:/v1/chat/completions:local check");
@@ -454,7 +454,7 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
   try {
     const init = await mcp.rpc("initialize", { protocolVersion: "1999-01-01" });
     assert.equal(init.result.serverInfo.name, "qa-coordinator");
-    assert.equal(init.result.serverInfo.version, "0.3.0");
+    assert.equal(init.result.serverInfo.version, "0.4.0");
     assert.equal(init.result.protocolVersion, "2025-06-18");
 
     const ping = await mcp.rpc("ping");
@@ -468,7 +468,7 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
     const statusText = statusRes.result.content[0].text;
     assert.ok(!statusText.includes("secret-ds-value-must-never-leak"), "must never leak API keys");
     const statusObj = JSON.parse(statusText);
-    assert.equal(statusObj.version, "0.3.0");
+    assert.equal(statusObj.version, "0.4.0");
     assert.ok(statusObj.ready_profiles.includes("gpt"));
     assert.ok(statusObj.ready_profiles.includes("deepseek"));
     assert.ok(!statusObj.ready_profiles.includes("gemini"));

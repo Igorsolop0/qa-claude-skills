@@ -197,7 +197,7 @@ test("doctor on an empty project blocks nothing and names every gap with a fix",
     const checks = byId(report);
     assert.equal(checks["ready-profile"].status, "ok");
     assert.equal(checks["dual-review"].status, "missing");
-    assert.equal(checks["qa-skills"].status, "unknown");
+    assert.equal(checks["qa-skills"].status, "ok");
     for (const check of report.checks) {
       assert.ok(["required", "recommended"].includes(check.severity), check.id);
       assert.ok(["ok", "missing", "unknown"].includes(check.status), check.id);
@@ -210,7 +210,7 @@ test("doctor on an empty project blocks nothing and names every gap with a fix",
         assert.ok(check.fix.trim() && !check.fix.includes("\n"), `${check.id} needs a one-line fix`);
       }
     }
-    assert.match(checks.instructions.fix, /qa-skills:pw-project-bootstrap/);
+    assert.match(checks.instructions.fix, /qa-coordinator:pw-project-bootstrap/);
     for (const section of ["AGENTS.md", "Project profile", "Gate commands", "Test conventions", "Skills", "Boundaries"]) {
       assert.ok(checks.instructions.fix.includes(section), section);
     }
@@ -564,23 +564,15 @@ test("route_qa_task adds project sensitive_terms as whole words and respects the
   }
 });
 
-test("qa-skills, dual-review, ready-profile and a broken project file", async () => {
+test("bundled skills, dual-review, ready-profile and a broken project file", async () => {
   const box = sandbox();
   try {
     writeFileSync(box.configPath, JSON.stringify({ replace_defaults: true, profiles: { gpt: cliProfile("gpt", "openai", box.cli) } }));
-    box.installPlugins("{ not json");
     let checks = byId(await runDoctor({ env: box.env }));
-    assert.equal(checks["qa-skills"].status, "unknown");
+    assert.equal(checks["qa-skills"].status, "ok");
+    assert.match(checks["qa-skills"].detail, /7 QA skills/);
     assert.equal(checks["dual-review"].status, "missing");
     assert.equal(checks["ready-profile"].status, "ok");
-
-    box.installPlugins({ version: 2, plugins: { "other@team-tools": [{ scope: "user" }], "qa-skills@team-tools": [] } });
-    checks = byId(await runDoctor({ env: box.env }));
-    assert.equal(checks["qa-skills"].status, "missing");
-    assert.match(checks["qa-skills"].fix, /qa-skills/);
-
-    box.installPlugins({ version: 2, plugins: { "qa-skills@team-tools": [{ scope: "user" }] } });
-    assert.equal(byId(await runDoctor({ env: box.env }))["qa-skills"].status, "ok");
 
     box.write("qa-coordinator.project.json", { allowed_families: ["xai"] });
     checks = byId(await runDoctor({ env: box.env }));
@@ -991,7 +983,7 @@ test("several test folders are listed and none is picked; an explicit test_dir o
     const legacy = byId(fromFile)["playwright-config"];
     assert.equal(legacy.status, "missing");
     assert.match(legacy.detail, /found webdriverio/);
-    assert.match(legacy.fix, /qa-skills writers produce Playwright tests/);
+    assert.match(legacy.fix, /bundled writer skills produce Playwright tests/);
     rmSync(join(box.project, "qa-coordinator.project.json"));
 
     box.write("playwright.config.ts", "export default {};\n");

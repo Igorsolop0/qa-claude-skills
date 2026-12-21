@@ -2,9 +2,9 @@
 
 Multi-model QA coordinator plugin and zero-dependency local stdio MCP server for Claude Code.
 
-Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `qa-claude-skills` marketplace, for Playwright API and E2E workflows. Install both and ask for the work: a `qa-skills:*` skill writes, a model of another vendor reviews through this server when your project allows one, and the project's own checks decide. Nothing about the project's documentation stops a run; the coordinator asks one question once, which vendors may read the project's code, before the first review.
+Bundles the seven Playwright API and E2E skills of [`qa-skills`](../../README.md), so it is the only plugin you install. Ask for the work, for example `/qa-coordinator what's not covered?`: a bundled skill writes, a model of another vendor reviews through this server when your project allows one, and the project's own checks decide. Nothing about the project's documentation stops a run; the coordinator asks one question once, which vendors may read the project's code, before the first review.
 
-## Features (v0.3.0)
+## Features (v0.4.0)
 
 - **Starts on the request:** `project_doctor` finds the test folder, the gate commands (a `Gate commands` or `Checks` section, or the lint, typecheck and test scripts of `package.json`) and who can review. Only a configuration that cannot be read stops a run.
 - **Connect a model by pasting a key:** say "I have an API key" and `connect_model` opens a page on your computer. The key goes to a file only you can read, never through the chat, the provider is asked whether it accepts it, and the profile works at once with no restart. Any OpenAI-compatible provider can be added the same way.
@@ -49,11 +49,11 @@ The test project can be the repository root or any folder in it. Name it with `t
 2. a folder whose `package.json`, `requirements.txt`, `pyproject.toml`, `Pipfile`, `pom.xml`, `build.gradle` or `Gemfile` names Playwright, Cypress, Selenium or WebdriverIO;
 3. a folder called `qa`, `e2e`, `tests`, `test`, `autotests`, `automation`, `specs` or similar.
 
-One candidate is used and reported as `test_dir_source: "detected"`. With several, the doctor reads the root, lists them in `test_dir_candidates`, and the coordinator asks you. `node_modules`, build output and dot folders are skipped. The `qa-skills` writers produce Playwright tests, so for a Cypress or Selenium folder the doctor says so in the `playwright-config` check.
+One candidate is used and reported as `test_dir_source: "detected"`. With several, the doctor reads the root, lists them in `test_dir_candidates`, and the coordinator asks you. `node_modules`, build output and dot folders are skipped. The bundled writer skills produce Playwright tests, so for a Cypress or Selenium folder the doctor says so in the `playwright-config` check.
 
 ### Checks
 
-`project_doctor` looks for the instruction file (`AGENTS.md`, or `CLAUDE.md`, which may import `@AGENTS.md`) in `test_dir` or the project root, and for `qa-coordinator.project.json` in the project root. A section can sit in any of the instruction files; a heading inside an HTML comment does not count. Since v0.3.0 no missing item stops a run: every check below is **recommended**, and the coordinator works around what is absent. The only **required** state is a configuration that can be read (a project file or `models.json` that is broken fails `model-policy` and `ready-profile` as required).
+`project_doctor` looks for the instruction file (`AGENTS.md`, or `CLAUDE.md`, which may import `@AGENTS.md`) in `test_dir` or the project root, and for `qa-coordinator.project.json` in the project root. A section can sit in any of the instruction files; a heading inside an HTML comment does not count. Since v0.4.0 no missing item stops a run: every check below is **recommended**, and the coordinator works around what is absent. The only **required** state is a configuration that can be read (a project file or `models.json` that is broken fails `model-policy` and `ready-profile` as required).
 
 | Check | Severity | Passes when |
 |---|---|---|
@@ -69,10 +69,10 @@ One candidate is used and reported as `test_dir_source: "detected"`. With severa
 | `playwright-config` | recommended | `playwright.config.{ts,mts,js,mjs,cjs}` in `test_dir` |
 | `env-example` | recommended | `.env.example` in `test_dir` |
 | `api-spec` | recommended | the instruction text mentions OpenAPI or Swagger |
-| `qa-skills` | recommended | the `qa-skills` plugin is installed |
+| `qa-skills` | recommended | the seven bundled QA skills are present in the plugin |
 | `dual-review` | recommended | at least three distinct ready model families, so that two reviewer families remain whatever the author's family is. With two, sensitive work gets one independent reviewer |
 
-Without an instruction file, the quickest fix is the `qa-skills:pw-project-bootstrap` skill, which interviews you and writes the test project and its `AGENTS.md`.
+Without an instruction file, the quickest fix is the `qa-coordinator:pw-project-bootstrap` skill, which interviews you and writes the test project and its `AGENTS.md`.
 
 ### Example `qa-coordinator.project.json`
 
@@ -113,8 +113,8 @@ Folder layout, page objects and fixtures, tags, naming.
 ## Skills
 | Job | Skill |
 |---|---|
-| API tests | `qa-skills:api-contract-writer` |
-| Browser tests | `qa-skills:e2e-writer` |
+| API tests | `qa-coordinator:api-contract-writer` |
+| Browser tests | `qa-coordinator:e2e-writer` |
 
 ## Boundaries
 - Never run against production.
@@ -148,9 +148,7 @@ Limits to know: on Windows the store relies on the permissions of your user prof
 See [SETUP.md](./SETUP.md) for full installation, CLI login commands, and `models.json` customization.
 
 ```bash
-# Install both plugins from the qa-claude-skills marketplace
 claude plugin marketplace add Igorsolop0/qa-claude-skills
-claude plugin install qa-skills@qa-claude-skills
 claude plugin install qa-coordinator@qa-claude-skills
 ```
 

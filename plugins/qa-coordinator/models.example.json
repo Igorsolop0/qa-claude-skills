@@ -1,7 +1,7 @@
 {
   "$comment": "Copy to ~/.config/qa-coordinator/models.json or set QA_COORDINATOR_CONFIG. Do not place a full models.json in a project checkout. A project uses qa-coordinator.project.json in its root instead: it may enable or disable profiles, pick model IDs, and set allowed_families, sensitive_terms and test_dir, but never commands, args, auth probes, base URLs or key env names. Never put secrets here; use CLI login or env var names only. Set replace_defaults to true to ignore built-in profiles. Disable a profile with enabled:false or backends:[]. Routing compares model families: a backend's family is fixed by \"family\", its preset or its model id, unless it is a gateway (\"gateway\": true, built in for the antigravity and opencode presets and shown below for OpenRouter), whose family follows the model it runs and whose \"operator\" must also be in allowed_families. A backend with no known family is never used as a reviewer. \"local\" is only for a base URL on localhost, 127.0.0.1 or ::1. max_calls_per_run is advisory (the caller picks run_id); max_calls_per_process caps the whole server process.",
   "limits": {
-    "max_output_tokens": 8000,
+    "max_output_tokens": 16384,
     "timeout_seconds": 300,
     "max_calls_per_run": 20,
     "max_calls_per_process": 100
