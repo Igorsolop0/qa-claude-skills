@@ -405,7 +405,7 @@ test("the claude profile falls back to the Anthropic Messages API with a stored 
     });
 
     await assert.rejects(askProfile("claude", "refuse", box.options), /anthropic-api declined the request \(cyber\)/);
-    await assert.rejects(askProfile("claude", "cut", box.options), /returned empty response \(it used all 8000 output tokens before answering; raise limits\.max_output_tokens\)/);
+    await assert.rejects(askProfile("claude", "cut", box.options), /returned empty response \(it used all 16384 output tokens before answering; raise limits\.max_output_tokens\)/);
     storeKey("QA_ANTHROPIC_API_KEY", BAD, box.env);
     await assert.rejects(askProfile("claude", "ping", box.options), /anthropic-api returned HTTP 401: authentication_error \(check the API key\)/);
   } finally {

@@ -1,7 +1,7 @@
 {
   "name": "qa-coordinator",
-  "version": "0.3.0",
-  "description": "Multi-model QA coordinator for Claude Code: routes test generation, independent review, and bias checks across CLI subscriptions (Codex, Antigravity, Claude, OpenCode) and API keys (OpenAI, Anthropic, Gemini, DeepSeek, GLM, OpenRouter, xAI, Ollama, any OpenAI-compatible provider) on top of the qa-skills plugin. A model is connected by pasting its key in a local page.",
+  "version": "0.4.0",
+  "description": "QA plugin for Claude Code: finds what the tests do not cover, writes the API or E2E tests for the spec you pick with seven bundled Playwright skills, and has a model of another vendor review them. Works with CLI subscriptions (Codex, Antigravity, Claude, OpenCode) and API keys (OpenAI, Anthropic, Gemini, DeepSeek, GLM, OpenRouter, xAI, Ollama, any OpenAI-compatible provider) pasted in a local page.",
   "author": {
     "name": "Ihor Solopii",
     "url": "https://github.com/Igorsolop0"

@@ -1,19 +1,18 @@
-# Setup: qa-coordinator v0.3.0
+# Setup: qa-coordinator v0.4.0
 
 ## Prerequisites
 - Node.js 20+ (tested on Node 22 and 24; zero external npm dependencies).
-- Claude Code. The coordinator's writer steps run the `qa-skills:*` skills. `qa-skills` lives in the same marketplace and step 1 installs it. Without it the coordinator cannot hand authoring to a writer skill; `project_doctor` reports that in its `qa-skills` check.
+- Claude Code. The seven QA skills the writer steps use ship inside this plugin.
 - At least one independent reviewer backend: either a **signed-in CLI subscription** (recommended, no API keys needed) or an **API key** / local Ollama.
 
 ## 1. Install the plugin in Claude Code
 
 ```bash
 claude plugin marketplace add Igorsolop0/qa-claude-skills
-claude plugin install qa-skills@qa-claude-skills
 claude plugin install qa-coordinator@qa-claude-skills
 ```
 
-(From a local clone instead: `claude plugin marketplace add /path/to/qa-claude-skills`.) `claude plugin list` then shows both `qa-coordinator@qa-claude-skills` and `qa-skills@qa-claude-skills`.
+(From a local clone instead: `claude plugin marketplace add /path/to/qa-claude-skills`.) `claude plugin list` then shows `qa-coordinator@qa-claude-skills`. If `qa-skills@qa-claude-skills` is installed too, every skill shows twice; uninstall `qa-skills`.
 
 The plugin MCP server inherits the parent environment. Do not put API keys in `.mcp.json`. Unset `${VAR}` placeholders are treated as missing.
 
@@ -113,7 +112,7 @@ Nothing here is needed to start: the coordinator finds the test folder and the g
   ```bash
   QA_COORDINATOR_PROJECT_DIR=/path/to/project claude
   ```
-- **Instruction file:** `AGENTS.md` (or `CLAUDE.md`) in the test folder or the project root, with the sections `Project profile`, `Gate commands`, `Test conventions`, `Skills` and `Boundaries` (all recommended). The `qa-skills:pw-project-bootstrap` skill writes it for a new test project.
+- **Instruction file:** `AGENTS.md` (or `CLAUDE.md`) in the test folder or the project root, with the sections `Project profile`, `Gate commands`, `Test conventions`, `Skills` and `Boundaries` (all recommended). The `qa-coordinator:pw-project-bootstrap` skill writes it for a new test project.
 - **`qa-coordinator.project.json`** in the project root (a symlink to a file outside it is refused): `allowed_families` (which model families may receive project code; the coordinator writes it from your answer, and `["*"]` means any model you connect), `sensitive_terms` (product words that trigger two reviewers), `test_dir` (the test project's subfolder), and profile enablement and model IDs. That file cannot set `command`, `args`, `authProbe`, `base_url`, or `api_key_env`.
 
 `ask_*` tools write `output_path` only inside `QA_COORDINATOR_RUN_DIR` (default `~/.qa-coordinator-runs`). A `cwd` and image paths must resolve inside the project root or that run directory, and an existing output file or image with more than one hard link is refused. Without a `cwd`, a CLI runs in the project root.

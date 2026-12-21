@@ -1,4 +1,4 @@
-// Hybrid multi-model provider router for qa-coordinator v0.3.0 (zero external dependencies).
+// Hybrid multi-model provider router for qa-coordinator v0.4.0 (zero external dependencies).
 // Transports:
 //   1. "cli"               — invokes official local CLI binaries in a read-only / plan mode
 //   2. "openai-compatible" — standard /chat/completions HTTP adapter
@@ -162,7 +162,7 @@ export const CLI_PRESETS = {
 
 export const DEFAULT_CONFIG = {
   limits: {
-    max_output_tokens: 8000,
+    max_output_tokens: 16384,
     timeout_seconds: 300,
     max_calls_per_run: 20,
     max_calls_per_process: 100,
@@ -489,7 +489,7 @@ export function normalizeProfile(name, raw) {
 function applyProjectOverride(profiles, override) {
   if (!override || typeof override !== "object") return;
   const source = override.profiles && typeof override.profiles === "object" ? override.profiles : override;
-  const reserved = new Set(["limits", "profiles", "allowed_families", "sensitive_terms", "test_dir"]);
+  const reserved = new Set(["limits", "profiles", "allowed_families", "policy_mode", "sensitive_terms", "test_dir"]);
   for (const [name, spec] of Object.entries(source)) {
     if (reserved.has(name) || name.startsWith("$") || name.startsWith("_")) continue;
     if (!spec || typeof spec !== "object" || !Object.hasOwn(profiles, name)) continue;
@@ -764,7 +764,7 @@ export function loadConfig(options = {}) {
     const profileSource = userConfig.profiles && typeof userConfig.profiles === "object"
       ? userConfig.profiles
       : userConfig;
-    const reserved = new Set(["limits", "profiles", "replace_defaults", "replaceDefaults", "allowed_families", "sensitive_terms", "test_dir", "__proto__"]);
+    const reserved = new Set(["limits", "profiles", "replace_defaults", "replaceDefaults", "allowed_families", "policy_mode", "sensitive_terms", "test_dir", "__proto__"]);
     for (const [name, def] of Object.entries(profileSource)) {
       if (reserved.has(name) || name.startsWith("$") || name.startsWith("_")) continue;
       const norm = normalizeProfile(name, def);
@@ -804,6 +804,14 @@ export function loadConfig(options = {}) {
       return value.map((item) => item.trim());
     };
     policy.allowed_families = stringList("allowed_families")?.map((family) => family.toLowerCase()) ?? null;
+    // "unrestricted" is the user's word that any model they connect, now or later, may read the
+    // code: the same as allowed_families ["*"]. "restricted" leaves the named list in charge.
+    if (Object.hasOwn(project, "policy_mode")) {
+      if (project.policy_mode !== "unrestricted" && project.policy_mode !== "restricted") {
+        throw new Error(`${projectPath}: "policy_mode" must be "unrestricted" or "restricted"`);
+      }
+      if (project.policy_mode === "unrestricted") policy.allowed_families = ["*"];
+    }
     policy.sensitive_terms = stringList("sensitive_terms");
     if (Object.hasOwn(project, "test_dir")) {
       const value = project.test_dir;
@@ -1495,6 +1503,9 @@ async function runOpenAiCompatibleBackend(backend, { prompt, system, model, imag
       ? rawContent.map((c) => (typeof c === "string" ? c : c?.text || "")).join("")
       : rawContent;
     if (typeof text !== "string" || !text.trim()) {
+      if (body?.choices?.[0]?.finish_reason === "length") {
+        throw new Error(`${backend.id} used all ${payload[maxTokensParam] ?? "its"} output tokens before answering (finish_reason "length"; reasoning models can spend the budget on thinking); raise limits.max_output_tokens`);
+      }
       throw new Error(`${backend.id} returned empty response`);
     }
     const u = body?.usage || {};
@@ -1716,7 +1727,7 @@ export async function askProfile(profileName, prompt, options = {}) {
 
   const limits = config.limits || {};
   const timeoutMs = options.timeoutMs || (limits.timeout_seconds || 300) * 1000;
-  const maxOut = options.maxOutputTokens || limits.max_output_tokens || 8000;
+  const maxOut = options.maxOutputTokens || limits.max_output_tokens || 16384;
   const images = Array.isArray(options.images) ? options.images : [];
   const errors = blocked.map(({ backend, reason }) => ({
     backend: backend.id,

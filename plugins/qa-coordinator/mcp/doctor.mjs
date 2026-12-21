@@ -3,12 +3,11 @@
 // another way or left out, and sending code to another vendor waits for the project's answer.
 
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   PROJECT_OVERRIDE_NAME,
   confinePath,
-  envValue,
   loadConfig,
   projectDirectory,
   runDirectory,
@@ -21,7 +20,7 @@ const SECTIONS = [
   { id: "project-profile", title: "Project profile section", severity: "recommended", heading: "Project profile", hint: "what is tested, environments, auth, test users and the API description" },
   { id: "gate-commands", title: "Gate commands section", severity: "recommended", heading: "Gate commands", aliases: ["Checks", "Quality checks", "Quality gates", "Verification", "Self-check"], hint: "the lint, typecheck and test commands in backticks or a fenced block" },
   { id: "test-conventions", title: "Test conventions section", severity: "recommended", heading: "Test conventions", hint: "layout, naming, fixtures, tags and test data rules" },
-  { id: "skills-table", title: "Skills section", severity: "recommended", heading: "Skills", hint: "a table of which qa-skills:* skill handles which task" },
+  { id: "skills-table", title: "Skills section", severity: "recommended", heading: "Skills", hint: "a table of which QA skill handles which task" },
   { id: "boundaries", title: "Boundaries section", severity: "recommended", heading: "Boundaries", hint: "what agents must not edit, run or send" },
 ];
 
@@ -253,21 +252,27 @@ function rawTestDir(projectFile, projectDir) {
   }
 }
 
-function qaSkillsState(env) {
-  const claudeDir = resolve(envValue(env, "CLAUDE_CONFIG_DIR") || join(envValue(env, "HOME") || homedir(), ".claude"));
-  const file = join(claudeDir, "plugins", "installed_plugins.json");
-  try {
-    const plugins = JSON.parse(readText(file))?.plugins;
-    if (!plugins || typeof plugins !== "object" || Array.isArray(plugins)) return { file, installed: null };
-    const key = Object.keys(plugins).find((name) => {
-      if (name !== "qa-skills" && !name.startsWith("qa-skills@")) return false;
-      const entry = plugins[name];
-      return Array.isArray(entry) ? entry.length > 0 : Boolean(entry);
-    });
-    return { file, installed: Boolean(key), key: key || null };
-  } catch {
-    return { file, installed: null };
-  }
+// The seven QA skills ship inside this plugin, next to the coordinator skill.
+export const BUNDLED_SKILLS = [
+  "api-contract-reviewer",
+  "api-contract-writer",
+  "e2e-writer",
+  "pw-failure-triage",
+  "pw-project-bootstrap",
+  "pw-test-review",
+  "qa-shift-left",
+];
+const PLUGIN_SKILLS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "skills");
+
+function bundledSkillsState() {
+  const missing = BUNDLED_SKILLS.filter((name) => {
+    try {
+      return !statSync(join(PLUGIN_SKILLS_DIR, name, "SKILL.md")).isFile();
+    } catch {
+      return true;
+    }
+  });
+  return { dir: PLUGIN_SKILLS_DIR, missing };
 }
 
 const CANDIDATE_DEPTH = 3;
@@ -528,7 +533,7 @@ export async function runDoctor(options = {}) {
       "recommended",
       "missing",
       `no AGENTS.md or CLAUDE.md in ${testDir}${testDir === projectDir ? "" : ` or ${projectDir}`}${outsideNote}${testDirNote}${detectedNote}`,
-      `run the qa-skills:pw-project-bootstrap skill, or write AGENTS.md in ${testDir} with the sections Project profile, Gate commands, Test conventions, Skills, Boundaries`,
+      `run the qa-coordinator:pw-project-bootstrap skill, or write AGENTS.md in ${testDir} with the sections Project profile, Gate commands, Test conventions, Skills, Boundaries`,
     );
 
   let gateCommands = { source: null, file: null, section: null, cwd: null, package_manager: null, commands: [] };
@@ -580,7 +585,7 @@ export async function runDoctor(options = {}) {
   const connectedNote = suggestedFamilies.length
     ? `connected now: ${suggestedFamilies.join(", ")} (connected does not mean allowed)`
     : "no model is connected yet (connections lists the steps)";
-  const askFamilies = `before the first ask_* call, ask the user once which model families may receive this project's code, then write their answer as "allowed_families" in ${projectFile}; ${connectedNote}`;
+  const askFamilies = `before the first ask_* call, ask the user once which model families may receive this project's code, then write "policy_mode": "unrestricted" (any model they connect, now or later) or "allowed_families" with only the families they name to ${projectFile}; ${connectedNote}`;
   if (configError) {
     checks["model-policy"] = check("model-policy", "Allowed model families", "required", "missing", configError, "fix the configuration error named in detail, then run project_doctor again");
   } else if (policy.allowed_families === null) {
@@ -666,7 +671,7 @@ export async function runDoctor(options = {}) {
     ? `${testDir} does not exist`
     : `no playwright.config.{ts,mts,js,mjs,cjs} in ${testDir}${otherFrameworks.length ? `; found ${otherFrameworks.join(", ")} there` : ""}${nothingFound ? "; no test folder was found below the project root either" : ""}`;
   const playwrightFix = otherFrameworks.length
-    ? `the qa-skills writers produce Playwright tests: tell the user that ${otherFrameworks.join(", ")} tests will not be written by them, and ask whether to add Playwright in ${testDir}`
+    ? `the bundled writer skills produce Playwright tests: tell the user that ${otherFrameworks.join(", ")} tests will not be written by them, and ask whether to add Playwright in ${testDir}`
     : `add playwright.config.ts to ${testDir}, or set test_dir in ${PROJECT_OVERRIDE_NAME} to the folder that has it${candidateNote}`;
   checks["playwright-config"] = playwrightConfig
     ? check("playwright-config", "Playwright config", "recommended", "ok", `found ${playwrightConfig}`)
@@ -689,14 +694,10 @@ export async function runDoctor(options = {}) {
       `name the OpenAPI or Swagger description (URL or file path) in the Project profile section of ${targetFile}`,
     );
 
-  const qaSkills = qaSkillsState(env);
-  if (qaSkills.installed === null) {
-    checks["qa-skills"] = check("qa-skills", "qa-skills plugin", "recommended", "unknown", `cannot read ${qaSkills.file}`, "check with /plugin in Claude Code that the qa-skills plugin is installed");
-  } else if (qaSkills.installed) {
-    checks["qa-skills"] = check("qa-skills", "qa-skills plugin", "recommended", "ok", `${qaSkills.key} is listed in ${qaSkills.file}`);
-  } else {
-    checks["qa-skills"] = check("qa-skills", "qa-skills plugin", "recommended", "missing", `qa-skills is not listed in ${qaSkills.file}`, "install the qa-skills plugin in Claude Code: /plugin install qa-skills@<marketplace>");
-  }
+  const bundled = bundledSkillsState();
+  checks["qa-skills"] = bundled.missing.length === 0
+    ? check("qa-skills", "Bundled QA skills", "recommended", "ok", `the ${BUNDLED_SKILLS.length} QA skills are in ${bundled.dir}`)
+    : check("qa-skills", "Bundled QA skills", "recommended", "missing", `missing from ${bundled.dir}: ${bundled.missing.join(", ")}`, "reinstall the qa-coordinator plugin: claude plugin update qa-coordinator@qa-claude-skills");
 
   const dualTitle = "Two reviewer families for any author";
   const addFamilyToPolicy = policy?.allowed_families ? " and add its family to allowed_families" : "";

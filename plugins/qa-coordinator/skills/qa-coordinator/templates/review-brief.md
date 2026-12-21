@@ -4,7 +4,7 @@ You are an independent reviewer. You did not write this work. Report only; do no
 Judge only what is pasted below. When something you need is not here, say so under "Left unchecked"
 instead of assuming it.
 
-Review criteria (the project's rules that apply, and the checklist of <qa-skills:pw-test-review | qa-skills:api-contract-reviewer | the acceptance-criteria rules of qa-skills:qa-shift-left>):
+Review criteria (the project's rules that apply, and the checklist of <qa-coordinator:pw-test-review | qa-coordinator:api-contract-reviewer | the acceptance-criteria rules of qa-coordinator:qa-shift-left>):
 <paste>
 
 Blocking rules: a failed or unverified required check, a test that passes without checking what it

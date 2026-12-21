@@ -5,7 +5,7 @@
     "url": "https://github.com/Igorsolop0"
   },
   "metadata": {
-    "description": "Claude Code plugins by Ihor Solopii, Senior QA Engineer, for Playwright test automation and test design. qa-skills holds the QA skills; qa-coordinator runs them in a multi-model QA pipeline and needs qa-skills installed.",
+    "description": "Claude Code plugins by Ihor Solopii, Senior QA Engineer, for Playwright test automation and test design. qa-coordinator is the one to install: it bundles the QA skills and adds coverage-gap analysis and review by a second model. qa-skills holds the same skills alone.",
     "version": "0.5.0"
   },
   "plugins": [
@@ -20,8 +20,8 @@
     {
       "name": "qa-coordinator",
       "source": "./plugins/qa-coordinator",
-      "description": "Multi-model QA coordinator: a skill that runs the qa-skills skills in a checked pipeline, and a zero-dependency local MCP server that routes review to CLI subscriptions and to models connected by API key.",
-      "version": "0.3.0",
+      "description": "One QA plugin: finds what the tests do not cover, writes API or E2E tests for the spec you pick with the bundled QA skills, and has a model of another vendor review them through a zero-dependency local MCP server.",
+      "version": "0.4.0",
       "category": "qa",
       "tags": ["playwright", "testing", "qa", "multi-model", "review", "mcp"]
     }

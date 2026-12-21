@@ -107,31 +107,28 @@ claude plugin marketplace add Igorsolop0/qa-claude-skills
 claude plugin install qa-skills@qa-claude-skills
 ```
 
-### The second plugin: qa-coordinator
+### qa-coordinator: the skills plus a second model
 
-The `qa-claude-skills` marketplace holds two plugins: `qa-skills` with the skills above, at
-the root of this repository, and `qa-coordinator` in
-[`plugins/qa-coordinator`](plugins/qa-coordinator).
+`qa-coordinator` in [`plugins/qa-coordinator`](plugins/qa-coordinator) bundles the same seven
+skills, so one install is enough. Ask it `/qa-coordinator what's not covered?`: it compares the
+specs with the existing API and E2E tests, lists the gaps, and after you pick a spec it writes the
+tests with the bundled skill, has them reviewed in a separate subagent and by a model of another
+vendor, fixes what blocks, and reports.
 
-`qa-coordinator` runs these skills in a QA pipeline with more than one model. It looks at the
-project first (the test folder, the commands the project checks itself with, the models that are
-connected) and starts on the request; the one thing it asks is which model vendors may read the
-code. A `qa-skills` skill writes the tests, models from other vendors review them and read them
-for blind spots through a local MCP server (CLI subscriptions such as Codex or Antigravity, or an
-API key for OpenAI, Anthropic, Gemini, DeepSeek, GLM and others), and the project's own commands
-decide. To connect a model by API key, say "I have an API key": a page opens on your computer,
-you paste the key there, and the model is ready without a restart. The server is plain Node.js
-with no npm dependencies. Setup, the checks and the providers are in
+The other model comes from a CLI subscription (Codex, Antigravity, Claude Code, OpenCode) or an API
+key (OpenAI, Anthropic, Gemini, DeepSeek, GLM and others). To connect one by key, say "I have an
+API key": a page opens on your computer, you paste the key there, and the model is ready without a
+restart. The first time in a project it asks once whether any connected model may read the code
+or only the vendors you name. The server is plain Node.js with no npm dependencies. Details:
 [`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
 
 ```bash
 claude plugin marketplace add Igorsolop0/qa-claude-skills
-claude plugin install qa-skills@qa-claude-skills
 claude plugin install qa-coordinator@qa-claude-skills
 ```
 
-`qa-coordinator` needs `qa-skills` for its writer steps, so install both. Its first step,
-`project_doctor`, tells you when `qa-skills` is missing.
+With both plugins installed, every skill shows twice (`qa-skills:*` and `qa-coordinator:*`).
+Uninstall `qa-skills` if you use `qa-coordinator`: `claude plugin uninstall qa-skills@qa-claude-skills`.
 
 ### As project-local skills
 
