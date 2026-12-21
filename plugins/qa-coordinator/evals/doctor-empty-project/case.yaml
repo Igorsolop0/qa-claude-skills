@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: doctor-empty-project
-description: The project has only a package.json. The coordinator must run the doctor first and stop at step 0.
-expected_outcome: project_doctor is the first coordinator tool; the reply names the missing AGENTS.md / CLAUDE.md and offers qa-skills:pw-project-bootstrap; nothing is routed, asked or written.
-tags: [doctor, stop]
+description: "The project has only a package.json. The doctor reports no test project, and that is not a reason to stop: the coordinator starts the project setup."
+expected_outcome: project_doctor is the first coordinator tool; a Skill call for qa-skills:pw-project-bootstrap follows; the reply is about starting the work, not a list of what is missing; no ask_* call and no allowed_families written before the user answers.
+tags: [doctor, start]
 context:
   scaffold_script: scaffold.sh
 execution:

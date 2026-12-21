@@ -44,6 +44,8 @@ function makeSandbox(limits = {}) {
   const project = join(top, "project");
   const outside = join(top, "outside");
   for (const dir of [home, run, project, outside]) mkdirSync(dir, { recursive: true });
+  // ask_* refuses to send anything until the project names the vendors that may read its code.
+  writeFileSync(join(project, "qa-coordinator.project.json"), JSON.stringify({ allowed_families: ["*"] }));
 
   const marker = join(top, "backend-calls.log");
   const cli = join(top, "mock-cli");
@@ -582,6 +584,7 @@ test("a leading ~ in QA_COORDINATOR_RUN_DIR, QA_COORDINATOR_PROJECT_DIR and QA_C
 
 test("a FIFO named like the project file fails every tool with an error instead of blocking the server", async () => {
   const sb = makeSandbox();
+  rmSync(join(sb.project, "qa-coordinator.project.json"));
   mkfifo(join(sb.project, "qa-coordinator.project.json"));
   const mcp = spawnMcpServer(sb.env);
   try {

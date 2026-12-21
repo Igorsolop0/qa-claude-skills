@@ -113,13 +113,16 @@ The `qa-claude-skills` marketplace holds two plugins: `qa-skills` with the skill
 the root of this repository, and `qa-coordinator` in
 [`plugins/qa-coordinator`](plugins/qa-coordinator).
 
-`qa-coordinator` runs these skills in a QA pipeline with more than one model. Before a run it checks
-that the test project states what the run needs: the instruction file, the gate commands, and which
-model families may see the code. Then a `qa-skills` skill writes the tests, models from other
-families review them and read them for blind spots through a local MCP server (CLI subscriptions
-such as Codex or Antigravity, or OpenAI-compatible APIs such as DeepSeek or GLM), and the project's
-own commands decide. The server is plain Node.js with no npm dependencies. Setup, the checks and
-the providers are in [`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
+`qa-coordinator` runs these skills in a QA pipeline with more than one model. It looks at the
+project first (the test folder, the commands the project checks itself with, the models that are
+connected) and starts on the request; the one thing it asks is which model vendors may read the
+code. A `qa-skills` skill writes the tests, models from other vendors review them and read them
+for blind spots through a local MCP server (CLI subscriptions such as Codex or Antigravity, or an
+API key for OpenAI, Anthropic, Gemini, DeepSeek, GLM and others), and the project's own commands
+decide. To connect a model by API key, say "I have an API key": a page opens on your computer,
+you paste the key there, and the model is ready without a restart. The server is plain Node.js
+with no npm dependencies. Setup, the checks and the providers are in
+[`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
 
 ```bash
 claude plugin marketplace add Igorsolop0/qa-claude-skills

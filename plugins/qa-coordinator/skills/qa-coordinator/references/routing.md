@@ -1,4 +1,4 @@
-# Model routing for QA lanes (v0.2.2)
+# Model routing for QA lanes (v0.3.0)
 
 `qa-coordinator` separates **who writes** from **who reviews** and **who reads for blind spots**.
 The MCP server's `route_qa_task` picks ready profiles by model family, from what
@@ -58,8 +58,11 @@ recommendation from its result (`recommended.author`, `recommended.reviewer`, `r
   `openrouter`: `openrouter`; `opencode` has none, it calls the providers directly), so a gateway is
   allowed only when its operator and its model family are both listed; otherwise the reason names
   `gateway operator "<x>"`. Independence in routing uses the model family only. Do not reach a
-  refused family another way. Without the key the server does not restrict families, and
-  `project_doctor` reports `model-policy` as missing, so a run does not start.
+  refused family another way. A provider the user added whose model belongs to another vendor
+  carries its own name as operator in the same way. `"*"` in the list allows every connected
+  model, and `[]` allows none. Without the key the
+  server refuses every `ask_*` call: `project_doctor` returns `review.state: "needs-consent"` with
+  the one question to ask the user, and work that stays in the session goes on meanwhile.
 - **Dual-reviewer rule:** work is sensitive when `description` contains one of the built-in generic
   money, auth or privacy words, or one of the project's `sensitive_terms` (whole words, case
   ignored). `sensitive: true` or `sensitive: false` overrides the match. For sensitive work

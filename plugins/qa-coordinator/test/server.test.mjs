@@ -148,6 +148,11 @@ process.stdout.write("SHOULD_NOT_RUN");
   return { stdinScript, argScript, failScript, slowScript, earlyExit, envDump, authOk, authNo };
 }
 
+// ask_* refuses to send anything until the project names the vendors that may read its code.
+function allowAnyModel(projectDir) {
+  writeFileSync(join(projectDir, "qa-coordinator.project.json"), JSON.stringify({ allowed_families: ["*"] }));
+}
+
 function isolatedEnv(home, extra = {}) {
   return {
     PATH: `${home}${delimiter}${nodeDir}`,
@@ -220,6 +225,7 @@ function spawnMcpServer(env = {}) {
 
 test("CLI transport: stdin prompt, arg prompt, timeout, and non-zero exit", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-cli-"));
+  allowAnyModel(dir);
   try {
     const { stdinScript, argScript, failScript, slowScript } = createTempMockScripts(dir);
     const cfgPath = join(dir, "models.json");
@@ -291,6 +297,7 @@ test("CLI transport: stdin prompt, arg prompt, timeout, and non-zero exit", asyn
 
 test("OpenAI-compatible (DeepSeek/GLM/Ollama) and Gemini API transports", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-http-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   try {
     const cfgPath = join(dir, "models.json");
@@ -369,6 +376,7 @@ test("OpenAI-compatible (DeepSeek/GLM/Ollama) and Gemini API transports", async 
 
 test("Fallback chain: falls back from unavailable/failing CLI to OpenAI-compatible API", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-fb-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   try {
     const { failScript } = createTempMockScripts(dir);
@@ -411,6 +419,7 @@ test("Fallback chain: falls back from unavailable/failing CLI to OpenAI-compatib
 
 test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, route_qa_task, ask_model, ask_gpt", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-mcp-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   const { argScript } = createTempMockScripts(dir);
   const cfgPath = join(dir, "models.json");
@@ -445,7 +454,7 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
   try {
     const init = await mcp.rpc("initialize", { protocolVersion: "1999-01-01" });
     assert.equal(init.result.serverInfo.name, "qa-coordinator");
-    assert.equal(init.result.serverInfo.version, "0.2.2");
+    assert.equal(init.result.serverInfo.version, "0.3.0");
     assert.equal(init.result.protocolVersion, "2025-06-18");
 
     const ping = await mcp.rpc("ping");
@@ -453,13 +462,13 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
 
     const list = await mcp.rpc("tools/list");
     const toolNames = list.result.tools.map((t) => t.name);
-    assert.deepEqual(toolNames, ["project_doctor", "coordinator_status", "route_qa_task", "ask_model", "ask_gpt", "ask_gemini"]);
+    assert.deepEqual(toolNames, ["project_doctor", "coordinator_status", "connect_model", "route_qa_task", "ask_model", "ask_gpt", "ask_gemini"]);
 
     const statusRes = await mcp.rpc("tools/call", { name: "coordinator_status", arguments: {} });
     const statusText = statusRes.result.content[0].text;
     assert.ok(!statusText.includes("secret-ds-value-must-never-leak"), "must never leak API keys");
     const statusObj = JSON.parse(statusText);
-    assert.equal(statusObj.version, "0.2.2");
+    assert.equal(statusObj.version, "0.3.0");
     assert.ok(statusObj.ready_profiles.includes("gpt"));
     assert.ok(statusObj.ready_profiles.includes("deepseek"));
     assert.ok(!statusObj.ready_profiles.includes("gemini"));
@@ -643,6 +652,7 @@ test("CLI auth probes and Ollama tags decide readiness", async () => {
 
 test("images fall back from CLI to API and reject paths outside the project", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-img-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   try {
     const { stdinScript } = createTempMockScripts(dir);
@@ -841,6 +851,7 @@ test("route_qa_task honors author_profile, families, and explicit sensitive", as
 
 test("JSON-RPC rejects non-objects and failed calls do not consume the budget", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-rpc-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   try {
     const cfgPath = join(dir, "models.json");
@@ -911,6 +922,7 @@ test("built-in sensitivity covers generic words only and ignores test-token", ()
 
 test("CLI children do not inherit unrelated API keys and early exit does not crash", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-scrub-"));
+  allowAnyModel(dir);
   try {
     const { envDump, earlyExit } = createTempMockScripts(dir);
     const cfgPath = join(dir, "models.json");
@@ -983,6 +995,7 @@ process.stdout.write(JSON.stringify(Object.fromEntries(keys.map((k) => [k, proce
 
 test("model override is not forced onto an incompatible fallback backend", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-model-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   try {
     const cfgPath = join(dir, "models.json");
@@ -1075,6 +1088,7 @@ test("CLI presets pin read-only flags and dual review reports when only one fami
 
 test("positional prompts are separated with --", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-dash-"));
+  allowAnyModel(dir);
   try {
     const { argScript } = createTempMockScripts(dir);
     const cfgPath = join(dir, "models.json");
@@ -1244,6 +1258,7 @@ process.stdout.write("RAN");
 
 test("askProfile skips a signed-out CLI before starting it and moves down the chain", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-signout-"));
+  allowAnyModel(dir);
   const mock = await startMockHttpServer();
   const marker = join(dir, "cli-ran");
   const cli = join(dir, "signed-out-cli");
@@ -1283,6 +1298,7 @@ setTimeout(() => process.stdout.write("LATE"), 10000);
 
 test("a CLI run that times out or floods stdout is killed and does not wait for a grandchild", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-kill-"));
+  allowAnyModel(dir);
   const slow = writeStubborn(join(dir, "stubborn-run"), "run");
   const flood = writeStubborn(join(dir, "stubborn-flood"), "overflow");
   try {
@@ -1317,6 +1333,7 @@ test("a CLI run that times out or floods stdout is killed and does not wait for 
 
 test("parallel calls cannot pass the run budget, failed calls are released, and the process ceiling counts every run", async () => {
   const dir = mkdtempSync(join(tmpdir(), "qa-coord-budget-"));
+  allowAnyModel(dir);
   const slow = join(dir, "slow-cli");
   writeFileSync(slow, `#!/usr/bin/env node
 setTimeout(() => process.stdout.write("SLOW_OK"), 300);

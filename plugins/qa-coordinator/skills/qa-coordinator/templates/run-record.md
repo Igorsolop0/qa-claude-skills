@@ -14,7 +14,8 @@ Append-only below the header. Stamp each line with the time; take it from `date 
 
 - Doctor (`project_doctor`, saved as `doctor.json`): ok <true | false> at <time>. Earlier runs this session: <none | time, missing ids, how each was fixed>
 - Project root: <project_dir> (from `QA_COORDINATOR_PROJECT_DIR` or the server's start directory)
-- Missing recommended checks: <ids, or none> · listed to the user at <time>
+- Gate commands: <instruction-file section | package scripts | found elsewhere: where> · Review: <ready | needs-consent, asked at <time> | none-connected | none-allowed>
+- Missing recommended checks: <ids, or none>
 - `allowed_families`: <list from qa-coordinator.project.json>
 - `sensitive_terms`: <list | empty | not set>
 

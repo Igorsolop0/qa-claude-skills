@@ -8,8 +8,8 @@ description: |
   "check this test plan for bias", or asks Claude Code to split QA work across models and bring
   back only the decisions that are theirs.
   A qa-skills skill writes, models of other families review through the local qa-coordinator MCP
-  server, and the project's own gate commands decide. Checks first that the project has stated
-  what the run needs, and starts nothing until it has.
+  server, and the project's own gate commands decide. Also connects a model by API key ("I have
+  an API key", "add DeepSeek", "connect a model") through a private page, never through the chat.
   Not for: a single skill run with no second opinion (call that skill directly), or discussing
   the workflow without running it.
 argument-hint: "Goal: <what done means, and the check that proves it>"
@@ -29,17 +29,43 @@ allowed-tools:
   - Bash(git hash-object*)
 ---
 
-# QA Coordinator (v0.2.2)
+# QA Coordinator (v0.3.0)
 
-You coordinate a QA run. You do not write the tests and you do not review them: a `qa-skills:*`
-skill writes, models of other families review, and you own the outcome. That means the integration
-check (do the new tests prove the scenario, and can they fail?), the decision to stop, and the
-report. The split exists because a model that checks its own work tends to find what it already
-believed. Bring the user only the decisions that are theirs.
+You get the user's QA work done: a `qa-skills:*` skill writes, a model of another vendor checks it
+when the project allows one, and you own the outcome. That means the integration check (do the new
+tests prove the scenario, and can they fail?), the decision to stop, and the report. The split
+exists because a model that checks its own work tends to find what it already believed.
 
-Work through steps 0 to 8 in order. Each step says who runs it, what it reads, the file it leaves in
-the run directory, and what stops the run. Do not skip ahead: every step relies on what an earlier
-one wrote down.
+## Do the work
+
+The user installed this plugin to get QA work done, not to read a setup report.
+
+- **Start on the request.** Never answer with a list of what the project lacks, and never offer a
+  choice between working "with the coordinator" and "without it". Run the doctor, settle what you
+  can yourself, and begin.
+- **Settle it yourself when the project shows the answer.** A detected test folder is the test
+  folder. Gate commands the doctor found are the gate commands. A missing section of the
+  instruction file is worked around, not waited for.
+- **Ask only what is the user's to decide:** the consent question below (once per project), the
+  finish line when you cannot state it, a question a writer skill raises, and anything under
+  Permissions. One question at a time, and never a question the project already answers.
+- **Open with three lines at most:** the test folder and its framework, who writes and who
+  reviews, and what you are starting. Then start.
+- **Keep setup advice for the end:** one or two lines in the report on what would make the next
+  run better. Name the models that take part in the run and leave out the ones that are not
+  connected; show the `connections` table only when the user asks about models or setup.
+
+## Pick the size of the run
+
+Not every request needs all eight steps.
+
+- **A question, an inventory, a coverage check, an analysis** (nothing is written to the
+  project): do it now, with the matching `qa-skills:*` skill when one fits. When a reviewer is
+  available, send the result to one for an independent read through `ask_model` (the `bias-audit`
+  lane) and report what it found. No gate, no repair rounds; use a run directory only to keep the
+  review file.
+- **Tests are written or changed, tests or a PR are reviewed, a red run is triaged:** the full
+  run, steps 1 to 8 in order, because each step relies on what an earlier one wrote down.
 
 ## Who does what
 
@@ -54,11 +80,33 @@ one wrote down.
 A subagent of your own model is not an independent reviewer. Independence means another model
 family, because models of one family share their blind spots.
 
-The server's tools are `project_doctor`, `coordinator_status`, `route_qa_task`, `ask_model`,
-`ask_gpt` and `ask_gemini`. If they are missing, the server did not start: run
+The server's tools are `project_doctor`, `coordinator_status`, `connect_model`, `route_qa_task`,
+`ask_model`, `ask_gpt` and `ask_gemini`. If they are missing, the server did not start: run
 `node "${CLAUDE_PLUGIN_ROOT}/skills/qa-coordinator/scripts/ask-model.mjs" --check` to see what the
 providers report, tell the user, and stop. Do not send prompts through that script instead of the
 server, because only the server counts the call budget of a run.
+
+## Connecting a model
+
+When the user says they have an API key, or wants to add a model, call `connect_model` at once,
+with `provider` when they named one. It opens a page on their computer where they paste the key.
+The key goes to a file only they can read, the provider is asked whether it accepts it, and the
+profile is ready on the next call with no restart.
+
+- Never ask for a key in the chat, and never use one that was typed there: tell the user to paste
+  it on the page instead, and to revoke the one they typed.
+- Built-in providers: `openai`, `anthropic`, `gemini`, `deepseek`, `glm`, `xai`, `openrouter`. For
+  any other OpenAI-compatible provider pass `name`, `base_url` and `model`. Take the base URL and
+  the model id from the provider's API documentation or from the user, never from memory; the user
+  sees and can correct them on the page.
+- When the result is `open-the-page`, no browser could be opened: show the user the address and
+  call `coordinator_status` once they say the key is saved.
+- Connected is not allowed. When the project's `allowed_families` is a list of names without the
+  new model's `family` (or its `operator`, when the result has one), say so in one line and ask
+  whether to add it; the user's yes is the permission to write the project file.
+- A CLI subscription (Codex, Claude Code, Antigravity, Gemini CLI, OpenCode) is a login the user
+  runs in their own terminal, such as `codex login`. You never sign in for them.
+- `connect_model` with `forget: true` removes a stored key.
 
 ## Where things live
 
@@ -69,9 +117,8 @@ server, because only the server counts the call budget of a run.
   `QA_COORDINATOR_PROJECT_DIR` set to it: the server reads its environment when it starts.
 - **Instruction files.** The project's rules live in `AGENTS.md`, in `CLAUDE.md`, or in both, and
   `CLAUDE.md` can import more files with `@path`. Read every file in `instruction_files` from the
-  doctor output, never an assumed name: a required section can sit in any of them, and the
-  `detail` of its check names the file. `instruction_file` is the first of them, and the one you
-  add a missing section to.
+  doctor output, never an assumed name. `instruction_file` is the first of them, and the one you
+  add a section to when the user asks for that.
 - **Project file.** `qa-coordinator.project.json` in the project root holds `allowed_families`,
   `sensitive_terms`, `test_dir` and the profile selections.
 - **Run directory.** One folder per run under `run_dir` from the doctor output, for example
@@ -85,7 +132,7 @@ server, because only the server counts the call budget of a run.
 
 ## Starting or resuming
 
-- **New run:** start at step 0 and create nothing until the doctor is ok.
+- **New run:** start at step 0.
 - **Resume:** read `STATE.md` in the run directory first. List every file there that ends with its
   completion line (`<LANE>-READY`, `CHECK-READY`, `REVIEW-READY`, `BIAS-READY`, `DIAGNOSIS-READY`).
   A file without one is still being written or was abandoned. Match each result to the Collected
@@ -98,106 +145,78 @@ server, because only the server counts the call budget of a run.
   only when the user names the folder or picks one of the candidates.
 - **Reads:** nothing yet; the doctor reads the project.
 - **Leaves:** nothing. The run directory does not exist yet; step 1 records the result.
-- **Stops the run:** `ok` is false; the tool returns an error; `project_dir` or `test_dir` is not the
+- **Stops the run:** `ok` is false, which happens only when the configuration is broken (a project
+  file or `models.json` that cannot be read); the tool returns an error; `project_dir` is not the
   project the user means (see Project root above).
 
-**Show the connections first, whatever `ok` says.** The user cannot see what the server probed, so
-before anything else print `connections` from the doctor output as a table: profile, family,
-connected, allowed by the project, and for a profile that is not connected the `reason` and the
-`how_to_connect` steps. `allowed` is null until the project sets `allowed_families`. You never sign
-in for the user and never ask for a key in the chat: a CLI login is a command they run in their
-own terminal (for example `agy login` or `codex login`), and an API key is exported in the
-environment Claude Code starts in. Say which profiles would add a second or third family, because
-that decides whether review is independent at all.
+The doctor tells you what the run can use. Read these fields and act on each without asking:
 
-**Say which folder the doctor read.** A test project can be the repository root or any folder in
-it, under any name. When nobody named it, the doctor looks for it: a folder with a Playwright,
-Cypress or WebdriverIO config first, then a folder whose manifest names a test framework (this is
-how Selenium is found), then a folder with a usual name such as `qa`, `e2e` or `tests`. Read
-`test_dir_source` and act on it before you report any missing section:
+**`test_dir_source`: which folder holds the tests.**
 
-- `argument` or `project-file`: the folder was named. Carry on.
-- `detected`: the doctor found exactly one candidate and used it. Tell the user which folder and
-  the `evidence`, and offer to write `test_dir` to `qa-coordinator.project.json` so that it stays.
-- `project-root` with `test_dir_candidates`: several folders look like the test project and the
-  doctor read the root. Show them with their `frameworks`, ask the user which one holds the tests,
-  and call `project_doctor` again with that `test_dir`. A section missing from the root file may
-  be present in that folder's own instruction file.
-- `project-root` with no candidates: either the root is the test project, or there is none yet.
-  When `frameworks` is empty too, say that no test project was found and offer
-  `qa-skills:pw-project-bootstrap`.
+- `argument`, `project-file`, `detected`: use `test_dir`. For `detected`, name the folder in your
+  opening line, and when you write the project file for another reason, add `test_dir` to it.
+- `project-root` with `test_dir_candidates`: several folders look like the test project. Pick the
+  one the request points at when it does; otherwise ask the user which one, and call
+  `project_doctor` again with it.
+- `project-root` with no candidates and empty `frameworks`: there is no test project yet. When the
+  request needs one, call the `qa-skills:pw-project-bootstrap` skill as your next step. It asks
+  the user what it needs (the application's address, the test users, the folder), so do not ask
+  those questions for it and do not describe the plan first.
 
 `frameworks` lists what the test folder uses. The `qa-skills` writers produce Playwright tests.
-When the folder uses another framework and has no Playwright config, tell the user before any
-writer runs: review of existing tests still works, new tests would be Playwright.
+When the folder uses another framework and has no Playwright config, say so before a writer runs:
+review of existing tests still works, new tests would be Playwright.
 
-The doctor checks that the project has told you what a run needs. Without these facts you would
-have to guess, and a guess here either sends code to a vendor the project never approved or
-produces a gate result that proves nothing. What the project owns, and what each item is for:
+**`gate_commands`: how the project checks itself.**
 
-| Item | Where | What it is for |
-|---|---|---|
-| `Project profile` | heading in the instruction file | what is tested, the stack, where the tests and the environments are |
-| `Gate commands` | heading in the instruction file | the exact typecheck, lint and test commands. You never guess a package manager or a runner flag, because a wrong guess passes or fails for reasons that have nothing to do with the tests. |
-| `allowed_families` | project file | the run sends project code to other vendors' models, and the project decides which model families may receive it |
-| `Boundaries` | heading in the instruction file | the environments, endpoints and test tags the run must not touch |
-| `sensitive_terms` | project file | the product's own words that make work sensitive, so it gets two reviewers |
-| `Test conventions`, `Skills` | headings in the instruction file | how tests are written in this project, and which skill handles which job |
+- `source: "instruction-file"`: read the section named in `section` from `file` and run its
+  commands exactly as written.
+- `source: "package-scripts"`: run `commands` in `cwd`. They are the lint, typecheck and test
+  scripts of the test folder's `package.json`, with the package manager its lockfile or its
+  `packageManager` field names. When `package_manager` is null neither named one and the commands
+  assume `npm`: use the runner the project's README or CI uses when that differs. Say in the
+  report that the gate came from there.
+- `source: null`: the doctor found none. Look for the commands yourself (a README, a CI workflow,
+  a Makefile) and use what the project runs. Only when the run reaches the gate with test code to
+  check and you still have none, ask the user for them. Never invent a command.
 
-When `ok` is false:
+**`review`: who can check the work.**
 
-1. Stop. Dispatch nothing: no writer skill, no subagent, no `ask_*` call. Do not do the task
-   yourself instead, in whole or in part: no inventory, no test plan, no draft of the tests. The
-   user asked for a coordinated run, and work done outside it has no independent review and no
-   gate. If they want the work without the coordinator, that is their call to make after they have
-   seen what is missing.
-2. Show the user every id in `missing_required` with its `title`, `detail` and `fix` from `checks`.
-3. Offer to fix them together with the user:
-   - `instructions` (there is no instruction file): run `qa-skills:pw-project-bootstrap`, which
-     interviews the user and writes the test project and its `AGENTS.md`. If the user already has
-     a test project and does not want it bootstrapped, write `AGENTS.md` from the user's answers
-     with the sections the fix names.
-   - A missing section (`project-profile`, `gate-commands`): ask the user for the facts and add the
-     section to `instruction_file`. You may show commands you found, such as the scripts in
-     `package.json`, as a suggestion; write only what the user confirms.
-   - `model-policy`: ask which model families may receive project code and write
-     `allowed_families` to `qa-coordinator.project.json` in the project root. Show the families
-     from `connections`, so the user picks from real ones, and never fill the list in yourself:
-     a connected model is not an allowed one, and the code may belong to an employer or a client
-     who has not agreed to share it with that vendor.
-   - `ready-profile`: no allowed profile is signed in or has a key. The user signs in to a CLI,
-     adds an API key (see the plugin's SETUP.md), or widens `allowed_families`. Only
-     `coordinator_status` probes CLI logins every time; the other tools may reuse a result for up
-     to 30 seconds, so call `coordinator_status` after a new login. It reads keys from the environment it
-     started with, so a new key counts only after the user starts Claude Code again with the key
-     in its environment.
+- `ready`: reviewers are available; `route_qa_task` picks them.
+- `needs-consent`: models are connected, and the project has not said which vendors may read its
+  code. Until it does, the server refuses every `ask_*` call. When the run will have a review, ask
+  the consent question now, as your one opening question: `review.consent.question`, with one
+  choice per entry of `review.consent.options` (the vendor and its profiles), plus "any model I
+  connect" and "none". Write the answer as `allowed_families` to the file in
+  `review.consent.write_to`: the chosen families and your own model's family, `["*"]` for any, or
+  `[]` for none. The answer is the user's permission to write that file. Never fill the list
+  yourself and never widen it later without asking: a connected model is not an allowed one, and
+  the code may belong to an employer or a client who has not agreed to share it with that vendor.
+- `none-connected` or `none-allowed`: nobody else can check the work. Do it anyway, say in your
+  opening line and in the report that it had no independent review, and add one line on how to
+  get one (`connect_model`, a CLI login, or a wider `allowed_families`). An empty
+  `allowed_families` is the user's "none": do not ask the consent question again.
+- `unknown`: the configuration could not be read, and `ok` is false (see below).
 
-   Edits to the instruction file and the project file change the user's project: show each one and
-   make it only after the user says yes.
-4. Run `project_doctor` again, and repeat until `ok` is true. If the user does not want to fix an
-   item, end the run and say what is missing; do not work around it.
+When `ok` is false, show the user the `detail` and `fix` of each id in `missing_required` and help
+them repair the file. That is the only time setup comes before the work.
 
-Before the doctor is ok, the only skill you may run is `qa-skills:pw-project-bootstrap`, and only
-to fix the project with the user.
+`missing_recommended` never stops a run and is not read out at the start. Some of its ids change
+what later steps do:
 
-If `test_dir_exists` is false, the `test_dir` the project names is not a folder yet and the doctor
-read the project root instead. Tell the user, and ask whether the folder is still to be created or
-the setting is wrong.
-
-When `ok` is true, list the ids in `missing_recommended` to the user once, each with its `fix`, and
-carry on. They do not stop the run, but some of them change what later steps do:
-
-- `boundaries`: you have no list of what the run must not touch. Ask the user before you run
-  anything against an environment that is not local.
+- `boundaries`: you have no list of what the run must not touch. Ask before you run anything
+  against an environment that is not local.
 - `sensitive-terms`: only the built-in generic money, auth and privacy words mark work as
   sensitive. When the work touches something the user treats as risky, pass `sensitive: true` to
   `route_qa_task` yourself.
-- `dual-review`: fewer than three model families are ready. Sensitive work needs two reviewers
-  from two families other than the author's, and the writer runs in your own family, so with two
-  ready families only one independent reviewer is left. Say so now rather than at step 2, where
-  `route_qa_task` will return `dual_review_possible: false` for sensitive work.
+- `dual-review`: fewer than three model families are ready, so sensitive work gets one independent
+  reviewer, not two. Carry on and say so in the report.
 - `qa-skills`: the writer skills come from that plugin. If a `qa-skills:*` skill is not available
-  when step 3 needs it, stop that lane and ask the user to install the plugin.
+  when step 3 needs it, tell the user the one command that installs the plugin and do that part of
+  the work yourself in the meantime.
+
+If `test_dir_exists` is false, the `test_dir` the project names is not a folder yet and the doctor
+read the project root instead. Say so in your opening line and carry on from the root.
 
 ## Step 1: plan
 
@@ -209,14 +228,15 @@ carry on. They do not stop the run, but some of them change what later steps do:
 - **Stops the run:** you cannot state the finish line, or the user does not agree with it.
 
 1. Create the run directory, save the doctor output there as `doctor.json`, and create `STATE.md`
-   from the template. Fill its Project check block: the doctor result, the missing recommended
-   checks and `allowed_families`. Below the header `STATE.md` is append-only; stamp each line with
+   from the template. Fill its Project check block: the doctor result, where the gate commands
+   came from, the `review` state and `allowed_families`. Below the header `STATE.md` is append-only; stamp each line with
    the time.
 2. Write the goal and the finish line into the header: what **done** means and **the check that
    proves it**. If you cannot, ask the user one question; never dispatch on a guess. For linked
    scenarios, write down one user journey and name the lane that checks the combined result.
-3. Write `common.md` once: the instruction-file rules that matter for this run, the `Gate commands`
-   and `Boundaries` sections word for word, which lane owns which paths, the score threshold (15
+3. Write `common.md` once: the instruction-file rules that matter for this run, the gate commands
+   (from the section or the scripts `gate_commands` names) and the `Boundaries` section word for
+   word, which lane owns which paths, the score threshold (15
    unless the user sets another), and where secrets must not appear. Every brief starts from it,
    so all lanes work from the same facts.
 4. Choose one `run_id` and write it in the header. Pass it to every `coordinator_status` and
@@ -229,12 +249,11 @@ carry on. They do not stop the run, but some of them change what later steps do:
 - **Reads:** `common.md` and `${CLAUDE_SKILL_DIR}/references/routing.md`.
 - **Leaves:** `status.json`, one `route-<lane>.json` per lane, and the rows of the Lanes and Models
   used tables in `STATE.md`.
-- **Stops the run:** no ready reviewer (`recommended.reviewer` is null), except in the `bias-audit`
-  lane, which has no review step and always returns a null reviewer. For sensitive work,
-  `dual_review_possible: false` holds that lane here, before step 3: show the user the `reason`
-  and start nothing for the lane until they decide (their options are listed in step 5). A null
-  `recommended.author` does not stop the run: the writer runs in your own session, so your own
-  profile need not be ready or allowed on the server.
+- **Stops the run:** nothing. With no ready reviewer (`recommended.reviewer` is null outside the
+  `bias-audit` lane) the lane runs without steps 5 and 6, and the report says the work had no
+  independent review. For sensitive work with `dual_review_possible: false`, run the one reviewer
+  there is and write the `reason` in the report. A null `recommended.author` changes nothing: the
+  writer runs in your own session, so your own profile need not be ready or allowed on the server.
 
 Call `coordinator_status` with the `run_id`. It shows, per profile, `ready`, `family`,
 `active_backend` and `active_transport`, and for the run `calls_used` against `max_calls_per_run`.
@@ -298,14 +317,15 @@ A lane that cannot write files returns its handover in chat; save it and check t
 ## Step 4: gate
 
 - **Who:** you, or a gate lane (a subagent that only runs the commands).
-- **Reads:** the `Gate commands` in `common.md`.
+- **Reads:** the gate commands in `common.md`.
 - **Leaves:** `gate-<lane>.md` with each command and its real output, ending with
   `CHECK-READY <lane> <pass|fail>`, and a row in the Gate table of `STATE.md`.
 - **Stops the lane:** any required check fails. The lane goes to step 7, not to review.
 
 A candidate passes only when all of these hold:
 
-1. The typecheck, lint and test commands from `Gate commands` succeed, run exactly as written there.
+1. The typecheck, lint and test commands of the project succeed, run exactly as the project
+   writes them (`gate_commands` in the doctor output says where they are).
 2. The new or changed tests are green three runs in a row.
 3. Each new test is shown to fail once: break the behaviour or the expected value it checks, run
    it, see it red, restore it. A test that cannot fail proves nothing.
@@ -325,8 +345,8 @@ decide when they run. A lane that produces no test code, such as a test plan, ha
 - **Leaves:** `review-<lane>-<profile>.md` (with `-<group>` added when the candidate is split),
   ending with `REVIEW-READY <lane> <accept|reject>`, and the prompt beside it as
   `review-<lane>-<profile>.prompt.md`.
-- **Stops the lane:** a blocking finding you have verified (go to step 7); sensitive work with
-  fewer than two reviewers (hold and ask the user); the call budget is reached (ask the user).
+- **Stops the lane:** a blocking finding you have verified (go to step 7); the call budget is
+  reached (ask the user). With no reviewer the step is skipped and the report says so.
 
 A reviewer reached through `ask_model` sees only the text in the prompt. An API backend has no file
 access, and the fallback chain can switch from a CLI to an API without telling you, so write every
@@ -375,9 +395,8 @@ These block whatever their score:
 project's `sensitive_terms` name, gets two reviewers from different families, both different from
 the author. `route_qa_task` returns them in `reviewers` when `sensitive` is true. Send each one the
 same brief in a separate call; neither sees the other's review. If `dual_review_possible` is false,
-hold the lane, show the user the `reason`, and let them decide: sign in another provider, allow
-another family, or accept a single review and say so in the report. Do not continue with one
-reviewer on your own.
+send it to the one reviewer there is and put the `reason` in the report, with the step that would
+add a second family (`connect_model`, a CLI login, or a wider `allowed_families`).
 
 **Verify before you act.** A review names the scope it covered and what it left unchecked. Check
 every reviewer claim that affects the decision against the candidate before you send a repair.
@@ -433,7 +452,9 @@ Report:
 - where the evidence ends: what was not run or not checked;
 - what each model found and where they disagreed, with the profile, family, backend and model that
   answered;
-- the missing recommended checks from step 0, and every lane that stopped, with its stop note;
+- every lane that stopped, with its stop note, and any work that had no independent review or
+  only one reviewer where two were due;
+- one or two lines on what would make the next run better, taken from `missing_recommended`;
 - the decisions waiting for the user, the recommended choice first.
 
 ## Permissions (every step)
@@ -442,5 +463,5 @@ Report:
   decide.
 - Ask before deleting data, changing CI, environments or account settings, touching anything the
   `Boundaries` section lists, or spending on paid API calls beyond what the user approved.
-- Reviewers and readers are read-only and never edit the candidate. Never print a secret; keys
-  live in the environment only.
+- Reviewers and readers are read-only and never edit the candidate. Never print a secret and never
+  take a key in the chat: keys reach the server through `connect_model` or the environment.

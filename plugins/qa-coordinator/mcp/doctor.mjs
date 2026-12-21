@@ -1,4 +1,6 @@
-// Read-only project readiness check behind the project_doctor tool.
+// Read-only project check behind the project_doctor tool. It reports what a run can use and
+// what would make it better. Only a broken configuration stops a run: a missing section is found
+// another way or left out, and sending code to another vendor waits for the project's answer.
 
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -16,8 +18,8 @@ import {
 const PLAYWRIGHT_CONFIGS = ["ts", "mts", "js", "mjs", "cjs"].map((ext) => `playwright.config.${ext}`);
 
 const SECTIONS = [
-  { id: "project-profile", title: "Project profile section", severity: "required", heading: "Project profile", hint: "what is tested, environments, auth, test users and the API description" },
-  { id: "gate-commands", title: "Gate commands section", severity: "required", heading: "Gate commands", hint: "the lint, typecheck and test commands in backticks or a fenced block" },
+  { id: "project-profile", title: "Project profile section", severity: "recommended", heading: "Project profile", hint: "what is tested, environments, auth, test users and the API description" },
+  { id: "gate-commands", title: "Gate commands section", severity: "recommended", heading: "Gate commands", aliases: ["Checks", "Quality checks", "Quality gates", "Verification", "Self-check"], hint: "the lint, typecheck and test commands in backticks or a fenced block" },
   { id: "test-conventions", title: "Test conventions section", severity: "recommended", heading: "Test conventions", hint: "layout, naming, fixtures, tags and test data rules" },
   { id: "skills-table", title: "Skills section", severity: "recommended", heading: "Skills", hint: "a table of which qa-skills:* skill handles which task" },
   { id: "boundaries", title: "Boundaries section", severity: "recommended", heading: "Boundaries", hint: "what agents must not edit, run or send" },
@@ -151,12 +153,17 @@ function findSections(entries, target) {
   const sections = [];
   entries.forEach((entry, index) => {
     if (entry.kind !== "heading" || entry.level > 3 || !titleMatches(entry.title, target)) return;
+    // hasCommand is stricter than hasCode: a fenced line, or inline code with a space in it
+    // (`npm run lint`), so that a path or a file name in backticks does not pass for a command.
     let hasCode = false;
+    let hasCommand = false;
     for (const next of entries.slice(index + 1)) {
       if (next.kind === "heading" && next.level <= entry.level) break;
-      if ((next.kind === "code" && next.text.trim()) || (next.kind === "text" && INLINE_CODE.test(next.text))) hasCode = true;
+      const fenced = next.kind === "code" && next.text.trim();
+      if (fenced || (next.kind === "text" && INLINE_CODE.test(next.text))) hasCode = true;
+      if (fenced || (next.kind === "text" && /`[^`]*\S[ \t]+\S[^`]*`/.test(next.text))) hasCommand = true;
     }
-    sections.push({ level: entry.level, title: entry.title, hasCode });
+    sections.push({ level: entry.level, title: entry.title, hasCode, hasCommand });
   });
   return sections;
 }
@@ -365,6 +372,43 @@ function testDirCandidates(projectDir) {
     .slice(0, CANDIDATE_LIMIT);
 }
 
+const GATE_SCRIPTS = /^(lint|typecheck|type-check|check-types|tsc|test|e2e:list|test:list)$/;
+const LOCKFILES = [["bun.lock", "bun"], ["bun.lockb", "bun"], ["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["package-lock.json", "npm"]];
+
+// The lint, typecheck and test scripts of the test folder's package.json, with the package
+// manager its lockfile names (looked for from the test folder up to the project root).
+function packageGateCommands(testDir, projectDir) {
+  let manifest;
+  try {
+    manifest = JSON.parse(readManifest(join(testDir, "package.json")) || "null");
+  } catch {
+    return null;
+  }
+  const scripts = manifest?.scripts;
+  if (!scripts || typeof scripts !== "object") return null;
+  const names = Object.keys(scripts).filter((name) => GATE_SCRIPTS.test(name) && typeof scripts[name] === "string");
+  if (!names.length) return null;
+  let manager = null;
+  for (let dir = testDir; ; dir = dirname(dir)) {
+    const hit = LOCKFILES.find(([file]) => isFile(join(dir, file)));
+    if (hit) {
+      manager = hit[1];
+      break;
+    }
+    if (dir === projectDir || dirname(dir) === dir) break;
+  }
+  // No lockfile: the "packageManager" field ("pnpm@9.1.0") names it. With neither, the commands
+  // are written for npm and package_manager stays null, so the reader knows it was assumed.
+  const declared = typeof manifest.packageManager === "string" ? manifest.packageManager.split("@")[0] : "";
+  if (!manager && ["npm", "pnpm", "yarn", "bun"].includes(declared)) manager = declared;
+  return {
+    file: join(testDir, "package.json"),
+    cwd: testDir,
+    package_manager: manager,
+    commands: names.map((name) => `${manager || "npm"} run ${name}`),
+  };
+}
+
 // One row per profile: is it signed in or keyed, may the project use it, and what connects it.
 function connectionRows(profiles, policy) {
   return profiles.map(([name, profile]) => {
@@ -477,21 +521,44 @@ export async function runDoctor(options = {}) {
   const sourceList = sources.map((source) => source.path).join(", ");
 
   checks.instructions = sources.length
-    ? check("instructions", "Instruction file", "required", "ok", `found ${sourceList}${outsideNote}${testDirNote}${detectedNote}`)
+    ? check("instructions", "Instruction file", "recommended", "ok", `found ${sourceList}${outsideNote}${testDirNote}${detectedNote}`)
     : check(
       "instructions",
       "Instruction file",
-      "required",
+      "recommended",
       "missing",
       `no AGENTS.md or CLAUDE.md in ${testDir}${testDir === projectDir ? "" : ` or ${projectDir}`}${outsideNote}${testDirNote}${detectedNote}`,
       `run the qa-skills:pw-project-bootstrap skill, or write AGENTS.md in ${testDir} with the sections Project profile, Gate commands, Test conventions, Skills, Boundaries`,
     );
 
+  let gateCommands = { source: null, file: null, section: null, cwd: null, package_manager: null, commands: [] };
   for (const section of SECTIONS) {
-    const hits = sources.flatMap((source) => findSections(source.entries, section.heading).map((hit) => ({ ...hit, path: source.path })));
+    const headings = [section.heading, ...(section.aliases || [])];
+    const sectionsOf = (heading) => sources.flatMap((source) => findSections(source.entries, heading).map((hit) => ({ ...hit, path: source.path })));
+    // The section's own name wins; another usual name counts only when it holds commands.
+    let hits = sectionsOf(section.heading);
+    if (hits.length === 0) hits = headings.slice(1).flatMap(sectionsOf).filter((hit) => hit.hasCommand);
     const absent = sources.length ? `no "${section.heading}" heading (# to ###) in ${sourceList}` : "no instruction file";
     const addFix = `add a "## ${section.heading}" section to ${targetFile} with ${section.hint}`;
-    if (hits.length === 0) {
+    if (section.id === "gate-commands") {
+      const withCode = hits.find((hit) => hit.hasCode);
+      if (withCode) {
+        gateCommands = { ...gateCommands, source: "instruction-file", file: withCode.path, section: withCode.title };
+      } else {
+        const fromPackage = packageGateCommands(testDir, projectDir);
+        if (fromPackage) gateCommands = { ...gateCommands, source: "package-scripts", ...fromPackage };
+      }
+    }
+    if (hits.length === 0 && section.id === "gate-commands" && gateCommands.source === "package-scripts") {
+      checks[section.id] = check(
+        section.id,
+        section.title,
+        section.severity,
+        "missing",
+        `${absent}; the run uses the scripts of ${gateCommands.file} instead: ${gateCommands.commands.join(", ")}`,
+        addFix,
+      );
+    } else if (hits.length === 0) {
       checks[section.id] = check(section.id, section.title, section.severity, "missing", absent, addFix);
     } else if (section.id === "gate-commands" && !hits.some((hit) => hit.hasCode)) {
       const hit = hits[0];
@@ -513,35 +580,35 @@ export async function runDoctor(options = {}) {
   const connectedNote = suggestedFamilies.length
     ? `connected now: ${suggestedFamilies.join(", ")} (connected does not mean allowed)`
     : "no model is connected yet (connections lists the steps)";
-  const askFamilies = `ask the user which model families may receive this project's code, then write their answer as "allowed_families" in ${projectFile}; ${connectedNote}`;
+  const askFamilies = `before the first ask_* call, ask the user once which model families may receive this project's code, then write their answer as "allowed_families" in ${projectFile}; ${connectedNote}`;
   if (configError) {
     checks["model-policy"] = check("model-policy", "Allowed model families", "required", "missing", configError, "fix the configuration error named in detail, then run project_doctor again");
   } else if (policy.allowed_families === null) {
     checks["model-policy"] = check(
       "model-policy",
       "Allowed model families",
-      "required",
+      "recommended",
       "missing",
-      projectFileExists ? `allowed_families is not set in ${projectFile}` : `${projectFile} does not exist`,
+      `${projectFileExists ? `allowed_families is not set in ${projectFile}` : `${projectFile} does not exist`}; work that stays in this session can start, and ask_* calls wait for the answer`,
       askFamilies,
     );
   } else if (policy.allowed_families.length === 0) {
     checks["model-policy"] = check(
       "model-policy",
       "Allowed model families",
-      "required",
+      "recommended",
       "missing",
-      `allowed_families in ${projectFile} is empty, so no profile can be used`,
+      `allowed_families in ${projectFile} is empty, so no other model may read this project's code`,
       askFamilies,
     );
   } else {
-    checks["model-policy"] = check("model-policy", "Allowed model families", "required", "ok", `allowed: ${policy.allowed_families.join(", ")}`);
+    checks["model-policy"] = check("model-policy", "Allowed model families", "recommended", "ok", `allowed: ${policy.allowed_families.join(", ")}`);
   }
 
   if (statusError) {
     checks["ready-profile"] = check("ready-profile", "Ready model profile", "required", "missing", `configuration failed to load: ${statusError}`, "fix the configuration error, then run project_doctor again");
   } else if (ready.length) {
-    checks["ready-profile"] = check("ready-profile", "Ready model profile", "required", "ok", `ready: ${ready.map(([name, profile]) => `${name} (${profile.family || "unknown family"})`).join(", ")}`);
+    checks["ready-profile"] = check("ready-profile", "Ready model profile", "recommended", "ok", `ready: ${ready.map(([name, profile]) => `${name} (${profile.family || "unknown family"})`).join(", ")}`);
   } else if (blockedFamilies.length || familyless.length) {
     const details = [];
     const fixes = [];
@@ -556,7 +623,7 @@ export async function runDoctor(options = {}) {
     checks["ready-profile"] = check(
       "ready-profile",
       "Ready model profile",
-      "required",
+      "recommended",
       "missing",
       `no ready profile; ${details.join("; ")}`,
       `${fixes.join("; ")}; or make a profile of an allowed family ready (coordinator_status lists the setup steps)`,
@@ -565,10 +632,10 @@ export async function runDoctor(options = {}) {
     checks["ready-profile"] = check(
       "ready-profile",
       "Ready model profile",
-      "required",
+      "recommended",
       "missing",
       profiles.length ? `no ready profile among ${profiles.map(([name]) => name).join(", ")}` : "no model profile is configured",
-      "sign in to one model CLI or export one API key; coordinator_status lists the setup step for each backend",
+      "connect one model: call connect_model when the user has an API key, or have them sign in to a model CLI; connections lists the step for each profile",
     );
   }
 
@@ -658,6 +725,39 @@ export async function runDoctor(options = {}) {
     );
   }
 
+  // Who can review. Without allowed_families the server refuses every ask_* call, so the state
+  // names the one question that opens them.
+  const connected = connectionRows(profiles, policy).filter((row) => row.connected);
+  const connectedFamilies = [...new Set(connected.map((row) => row.family).filter(Boolean))].sort();
+  let review;
+  if (statusError) {
+    review = { state: "unknown", families: [], consent: null, note: `configuration failed to load: ${statusError}` };
+  } else if (connected.length === 0) {
+    review = { state: "none-connected", families: [], consent: null, note: "no model is connected, so the work gets no independent review; connect one with connect_model or a CLI login" };
+  } else if (policy.allowed_families === null) {
+    review = {
+      state: "needs-consent",
+      families: connectedFamilies,
+      consent: {
+        question: "Which model vendors may read this project's code for review?",
+        options: suggestedFamilies.map((family) => ({
+          family,
+          profiles: connected.filter((row) => row.family === family).map((row) => row.profile),
+        })),
+        write_to: projectFile,
+        key: "allowed_families",
+      },
+      note: "ask the user the consent question once, before the first ask_* call; nothing else waits for it",
+    };
+  } else if (ready.length === 0) {
+    const why = policy.allowed_families.length === 0
+      ? "allowed_families is empty: the project lets no other vendor read its code"
+      : `connected models (${connectedFamilies.join(", ") || "unknown family"}) are not in allowed_families`;
+    review = { state: "none-allowed", families: [], consent: null, note: `${why}, so the work gets no independent review` };
+  } else {
+    review = { state: "ready", families: readyFamilies, consent: null, note: null };
+  }
+
   const ordered = CHECK_ORDER.map((id) => checks[id]);
   const missing = (severity) => ordered.filter((c) => c.severity === severity && c.status === "missing").map((c) => c.id);
   const missingRequired = missing("required");
@@ -672,6 +772,8 @@ export async function runDoctor(options = {}) {
     instruction_files: sources.map((source) => source.path),
     run_dir: runDirectory(env),
     connections: connectionRows(profiles, policy),
+    gate_commands: gateCommands,
+    review,
     ok: missingRequired.length === 0,
     missing_required: missingRequired,
     missing_recommended: missing("recommended"),

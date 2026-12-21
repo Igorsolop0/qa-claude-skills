@@ -165,17 +165,25 @@ function spawnServer(env) {
   return { rpc, close: () => { rl.close(); child.kill("SIGTERM"); } };
 }
 
-test("doctor on an empty project reports every required gap with a fix", async () => {
+test("doctor on an empty project blocks nothing and names every gap with a fix", async () => {
   const box = sandbox();
   try {
     const report = await runDoctor({ env: box.env });
     assert.equal(report.project_dir, box.project);
     assert.equal(report.test_dir, box.project);
     assert.equal(report.instruction_file, null);
-    assert.equal(report.ok, false);
+    assert.equal(report.ok, true);
     assert.deepEqual(report.checks.map((c) => c.id), CHECK_IDS);
-    assert.deepEqual(report.missing_required, ["instructions", "project-profile", "gate-commands", "model-policy"]);
+    assert.deepEqual(report.missing_required, []);
+    assert.deepEqual(report.gate_commands, { source: null, file: null, section: null, cwd: null, package_manager: null, commands: [] });
+    assert.equal(report.review.state, "needs-consent");
+    assert.equal(report.review.consent.key, "allowed_families");
+    assert.equal(report.review.consent.write_to, join(box.project, "qa-coordinator.project.json"));
     assert.deepEqual(report.missing_recommended, [
+      "instructions",
+      "project-profile",
+      "gate-commands",
+      "model-policy",
       "test-conventions",
       "skills-table",
       "boundaries",
@@ -207,7 +215,7 @@ test("doctor on an empty project reports every required gap with a fix", async (
       assert.ok(checks.instructions.fix.includes(section), section);
     }
     assert.doesNotMatch(checks["model-policy"].fix, /"allowed_families": \[/);
-    assert.match(checks["model-policy"].fix, /ask the user which model families may receive this project's code/);
+    assert.match(checks["model-policy"].fix, /ask the user once which model families may receive this project's code/);
     assert.match(checks["model-policy"].fix, /connected now: google, openai/);
     assert.ok(checks["model-policy"].fix.includes(join(box.project, "qa-coordinator.project.json")));
   } finally {
@@ -609,8 +617,8 @@ test("project_doctor runs through the stdio server", async () => {
     const empty = await mcp.rpc("tools/call", { name: "project_doctor", arguments: {} });
     assert.equal(empty.result.isError, undefined);
     const emptyReport = JSON.parse(empty.result.content[0].text);
-    assert.equal(emptyReport.ok, false);
-    assert.ok(emptyReport.missing_required.includes("instructions"));
+    assert.equal(emptyReport.ok, true);
+    assert.ok(emptyReport.missing_recommended.includes("instructions"));
 
     writeCompleteProject(box);
     const full = await mcp.rpc("tools/call", { name: "project_doctor", arguments: {} });
@@ -903,7 +911,7 @@ test("the doctor lists every profile's connection and the step that connects it"
     assert.deepEqual(byProfile.codexless.how_to_connect, ["install absent-cli, then absent-cli login"]);
     assert.equal(byProfile.keyless.connected, false);
     assert.match(byProfile.keyless.reason, /QA_TEST_ABSENT_KEY is not set/);
-    assert.deepEqual(byProfile.keyless.how_to_connect, ["export QA_TEST_ABSENT_KEY=..."]);
+    assert.deepEqual(byProfile.keyless.how_to_connect, [`call connect_model with provider "keyless" and paste the key in the page it opens (or export QA_TEST_ABSENT_KEY=... before Claude Code starts)`]);
 
     box.write("qa-coordinator.project.json", { allowed_families: ["openai"] });
     const limited = await runDoctor({ env: box.env });

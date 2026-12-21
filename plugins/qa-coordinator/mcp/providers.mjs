@@ -1,8 +1,10 @@
-// Hybrid multi-model provider router for qa-coordinator v0.2.2 (zero external dependencies).
+// Hybrid multi-model provider router for qa-coordinator v0.3.0 (zero external dependencies).
 // Transports:
 //   1. "cli"               — invokes official local CLI binaries in a read-only / plan mode
 //   2. "openai-compatible" — standard /chat/completions HTTP adapter
 //   3. "gemini-api"        — native Google AI Studio REST endpoint (:generateContent)
+//   4. "anthropic-api"     — native Anthropic Messages endpoint (/v1/messages)
+// An API key comes from the environment or, failing that, from the key store (keys.mjs).
 
 import { spawn } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -11,6 +13,7 @@ import { delimiter, dirname, extname, isAbsolute, join, relative, resolve } from
 import { fileURLToPath } from "node:url";
 import { closeSync, fstatSync, ftruncateSync, lstatSync, openSync, readlinkSync, statSync, writeFileSync } from "node:fs";
 import { basename, parse, sep } from "node:path";
+import { readStoredKeys, resolveKey } from "./keys.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(here, "..");
@@ -21,6 +24,8 @@ const AUTH_PROBE_TIMEOUT_MS = 2500;
 const AUTH_CACHE_TTL_MS = 30_000;
 const KILL_GRACE_MS = 1000;
 const OLLAMA_PROBE_TIMEOUT_MS = 2000;
+const KEY_CHECK_TIMEOUT_MS = 8000;
+const ANTHROPIC_VERSION = "2026-10-21";
 const PROJECT_OVERRIDE_NAME = "qa-coordinator.project.json";
 
 const FORBIDDEN_PROJECT_KEYS = new Set([
@@ -200,10 +205,22 @@ export const DEFAULT_CONFIG = {
       ],
     },
     claude: {
-      description: "Claude Pro/Max subscription via official Claude Code CLI",
+      description: "Claude Pro/Max subscription via official Claude Code CLI, fallback to the Anthropic API",
       family: "anthropic",
       backends: [
         { id: "claude-cli", transport: "cli", preset: "claude", model_env: "QA_CLAUDE_MODEL", model: "", family: "anthropic" },
+        // Not ANTHROPIC_API_KEY / ANTHROPIC_BASE_URL: Claude Code users point those at proxies and
+        // at other vendors' Anthropic-compatible endpoints, and this backend must reach Anthropic.
+        {
+          id: "anthropic-api",
+          transport: "anthropic-api",
+          base_url: "https://api.anthropic.com",
+          base_url_env: "QA_ANTHROPIC_BASE_URL",
+          api_key_env: "QA_ANTHROPIC_API_KEY",
+          model_env: "QA_CLAUDE_API_MODEL",
+          model: "claude-opus-5-5",
+          family: "anthropic",
+        },
       ],
     },
     deepseek: {
@@ -251,6 +268,8 @@ export const DEFAULT_CONFIG = {
           model: "",
           gateway: true,
           operator: "openrouter",
+          // Its model list answers without a key, so the check asks for the key's own record.
+          key_check: "/key",
         },
       ],
     },
@@ -415,7 +434,9 @@ function normalizeBackend(raw, fallbackId = "default", profileFamily = "") {
     transport,
     preset: raw.preset || null,
     gateway,
-    operator: gateway ? normalizeFamily(raw.operator) || normalizeFamily(preset?.operator) : null,
+    // A gateway always has an operator. Another backend has one when its host is not the vendor
+    // of its model: the project must then allow both.
+    operator: normalizeFamily(raw.operator) || (gateway ? normalizeFamily(preset?.operator) : null),
     configFamily: normalizeFamily(raw.family),
     presetFamily: normalizeFamily(preset?.family),
     defaultFamily: gateway ? normalizeFamily(preset?.defaultFamily) : null,
@@ -439,11 +460,14 @@ function normalizeBackend(raw, fallbackId = "default", profileFamily = "") {
     model,
     probe: raw.probe || (raw.id === "ollama-local" || /11434/.test(baseUrl) ? "ollama" : null),
     maxTokensParam: raw.max_tokens_param || raw.maxTokensParam || null,
+    keyCheck: typeof raw.key_check === "string" && /^\/[A-Za-z0-9/_.-]{1,80}$/.test(raw.key_check)
+      ? raw.key_check
+      : raw.key_check !== false && raw.keyCheck !== false,
     headers: raw.headers && typeof raw.headers === "object" ? raw.headers : {},
   };
 }
 
-function normalizeProfile(name, raw) {
+export function normalizeProfile(name, raw) {
   if (!raw || typeof raw !== "object") return null;
   const family = normalizeFamily(raw.family);
   if (raw.enabled === false) {
@@ -806,7 +830,7 @@ export function loadConfig(options = {}) {
   };
 }
 
-function resolveBaseUrl(backend, env = process.env) {
+export function resolveBaseUrl(backend, env = process.env) {
   const raw = (backend.baseUrlEnv && envValue(env, backend.baseUrlEnv)) || backend.baseUrl || "";
   return raw.replace(/\/+$/, "");
 }
@@ -838,7 +862,7 @@ export function backendFamily(backend, model, env = process.env) {
       error: `family "local" needs a base URL on this machine (localhost, 127.0.0.1 or ::1), but "${backend.id}" sends to ${url}`,
     };
   }
-  return { family: family || null, operator: null, error: null };
+  return { family: family || null, operator: backend.operator || null, error: null };
 }
 
 function resolveModel(backend, overrideModel, env = process.env) {
@@ -854,8 +878,11 @@ function resolveModel(backend, overrideModel, env = process.env) {
 }
 
 // Returns null when the policy allows the backend, else the reason and the families that are missing.
+// "*" in allowed_families is the user's word that any model they connect may read the code, so it
+// also covers a model whose family nobody can name. route_qa_task still never picks such a model
+// as a reviewer, because its independence from the author cannot be shown.
 function policyDenial(allowed, { family, operator }, subject) {
-  if (!allowed) return null;
+  if (!allowed || allowed.includes("*")) return null;
   const missing = [];
   if (family && !allowed.includes(family)) missing.push(family);
   if (operator && operator !== family && !allowed.includes(operator)) missing.push(operator);
@@ -897,6 +924,9 @@ function redactSecrets(text, env = process.env) {
   for (const [key, value] of Object.entries(env || {})) {
     if (!value || String(value).length < 8) continue;
     if (/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)/i.test(key)) secrets.push(String(value));
+  }
+  for (const value of Object.values(readStoredKeys(env).keys)) {
+    if (value.length >= 8) secrets.push(value);
   }
   secrets.sort((a, b) => b.length - a.length);
   for (const secret of secrets) out = out.split(secret).join("[redacted]");
@@ -1057,7 +1087,15 @@ async function probeOllama(backend, env, model) {
   }
 }
 
+// The step that gives an API backend its key. The key is pasted into a page on this machine and
+// never typed into the chat.
+function keySetup(backend, profile) {
+  const target = profile ? `provider "${profile}"` : `the provider that uses ${backend.apiKeyEnv}`;
+  return `call connect_model with ${target} and paste the key in the page it opens (or export ${backend.apiKeyEnv}=... before Claude Code starts)`;
+}
+
 // options.authCache: reuse a CLI auth result younger than AUTH_CACHE_TTL_MS (default: probe again).
+// options.profile: the profile the backend belongs to, named in the setup step.
 // options.authProbeTimeoutMs: how long an auth probe may take before its result counts as unknown.
 export async function probeBackend(backend, options = {}) {
   const env = options.env || process.env;
@@ -1124,7 +1162,8 @@ export async function probeBackend(backend, options = {}) {
   }
 
   const baseUrl = resolveBaseUrl(backend, env);
-  const keyPresent = backend.apiKeyEnv ? Boolean(envValue(env, backend.apiKeyEnv)) : false;
+  const key = resolveKey(env, backend.apiKeyEnv);
+  const keyPresent = Boolean(key.value);
   const needsKey = backend.requiresKey !== false;
 
   if (!baseUrl) {
@@ -1136,13 +1175,19 @@ export async function probeBackend(backend, options = {}) {
       model,
     };
   }
-  const apiIdentity = { ...identity, base_url: baseUrl, api_key_env: backend.apiKeyEnv || null, key_present: keyPresent };
+  const apiIdentity = {
+    ...identity,
+    base_url: baseUrl,
+    api_key_env: backend.apiKeyEnv || null,
+    key_present: keyPresent,
+    key_source: key.source,
+  };
   if (needsKey && !keyPresent) {
     return {
       ...apiIdentity,
       ready: false,
-      reason: `${backend.apiKeyEnv || "API key"} is not set`,
-      setup: backend.apiKeyEnv ? `export ${backend.apiKeyEnv}=...` : "set api_key_env in models.json",
+      reason: `${backend.apiKeyEnv || "API key"} is not set${key.error ? ` (key store not used: ${key.error})` : ""}`,
+      setup: backend.apiKeyEnv ? keySetup(backend, options.profile) : "set api_key_env in models.json",
       model,
     };
   }
@@ -1198,7 +1243,7 @@ export async function status(options = {}) {
   const { path, source, project_path, config } = loadConfig(options);
   const allowed = config.policy.allowed_families;
   const entries = await Promise.all(Object.entries(config.profiles).map(async ([name, profile]) => {
-    const backends = await Promise.all(profile.backends.map(async (backend) => applyPolicy(await probeBackend(backend, options), allowed, name)));
+    const backends = await Promise.all(profile.backends.map(async (backend) => applyPolicy(await probeBackend(backend, { ...options, profile: name }), allowed, name)));
     const active = backends.find((b) => b.ready) || null;
     let reason = null;
     if (!active) {
@@ -1398,7 +1443,7 @@ function runCliBackend(backend, { prompt, system, model, timeoutMs, cwd, env, im
 async function runOpenAiCompatibleBackend(backend, { prompt, system, model, images, maxOut, timeoutMs, env, cwd }) {
   const baseUrl = resolveBaseUrl(backend, env);
   if (!baseUrl) throw new Error(`backend "${backend.id}" has no base_url`);
-  const key = backend.apiKeyEnv ? envValue(env, backend.apiKeyEnv) : "";
+  const key = resolveKey(env, backend.apiKeyEnv).value;
   if (backend.requiresKey !== false && !key) {
     throw new Error(`${backend.apiKeyEnv || "API key"} is not set`);
   }
@@ -1470,7 +1515,7 @@ async function runOpenAiCompatibleBackend(backend, { prompt, system, model, imag
 async function runGeminiApiBackend(backend, { prompt, system, model, images, maxOut, timeoutMs, env, cwd }) {
   const baseUrl = resolveBaseUrl(backend, env);
   if (!baseUrl) throw new Error(`backend "${backend.id}" has no base_url`);
-  const key = backend.apiKeyEnv ? envValue(env, backend.apiKeyEnv) : "";
+  const key = resolveKey(env, backend.apiKeyEnv).value;
   if (!key) throw new Error(`${backend.apiKeyEnv || "GEMINI_API_KEY"} is not set`);
   if (!model) throw new Error(`no model configured for "${backend.id}"`);
 
@@ -1519,6 +1564,128 @@ async function runGeminiApiBackend(backend, { prompt, system, model, images, max
   }
 }
 
+function anthropicMessagesUrl(baseUrl) {
+  return `${baseUrl.replace(/\/v1$/, "")}/v1/messages`;
+}
+
+async function runAnthropicApiBackend(backend, { prompt, system, model, images, maxOut, timeoutMs, env, cwd }) {
+  const baseUrl = resolveBaseUrl(backend, env);
+  if (!baseUrl) throw new Error(`backend "${backend.id}" has no base_url`);
+  const key = resolveKey(env, backend.apiKeyEnv).value;
+  if (!key) throw new Error(`${backend.apiKeyEnv || "API key"} is not set`);
+  if (!model) throw new Error(`no model configured for "${backend.id}"`);
+
+  const pics = loadImages(images, { env, cwd });
+  const content = [
+    ...pics.map((i) => ({ type: "image", source: { type: "base64", media_type: i.type, data: i.data } })),
+    { type: "text", text: prompt },
+  ];
+  const payload = { model, max_tokens: maxOut, messages: [{ role: "user", content }] };
+  if (system) payload.system = system;
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(anthropicMessagesUrl(baseUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": ANTHROPIC_VERSION,
+        ...backend.headers,
+      },
+      body: JSON.stringify(payload),
+      signal: ctl.signal,
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const authHint = [401, 403].includes(res.status) ? " (check the API key)" : "";
+      const kind = typeof body?.error?.type === "string" ? `: ${body.error.type}` : "";
+      throw new Error(`${backend.id} returned HTTP ${res.status}${kind}${authHint}`);
+    }
+    if (body?.stop_reason === "refusal") {
+      const category = body?.stop_details?.category ? ` (${body.stop_details.category})` : "";
+      throw new Error(`${backend.id} declined the request${category}`);
+    }
+    const text = (Array.isArray(body?.content) ? body.content : [])
+      .filter((block) => block?.type === "text")
+      .map((block) => block.text || "")
+      .join("")
+      .trim();
+    if (!text) {
+      const cut = body?.stop_reason === "max_tokens" ? ` (it used all ${maxOut} output tokens before answering; raise limits.max_output_tokens)` : "";
+      throw new Error(`${backend.id} returned empty response${cut}`);
+    }
+    const u = body?.usage || {};
+    return {
+      text,
+      model: body?.model || model,
+      usage: { input: u.input_tokens, output: u.output_tokens },
+    };
+  } catch (e) {
+    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${Math.round(timeoutMs / 1000)}s`);
+    if (e instanceof TypeError) throw new Error(`${backend.id} request failed (network)`);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Asks the provider whether it accepts the key, with a request that sends no project data.
+// "ok": it answered 200 with JSON. "rejected": it answered 401 or 403. "not-checked": anything
+// else, with the reason in note. A redirect is not followed: the key goes to the one host the
+// user saw.
+// key_check on a backend: false turns the check off, a path such as "/key" replaces "/models"
+// (for a provider whose model list answers without a key).
+export async function checkApiKey(backend, key, options = {}) {
+  const env = options.env || process.env;
+  const baseUrl = resolveBaseUrl(backend, env);
+  if (!baseUrl) return { check: "not-checked", note: "no base URL" };
+  if (backend.keyCheck === false) return { check: "not-checked", note: "the key check is turned off for this provider" };
+  let url = `${baseUrl}${typeof backend.keyCheck === "string" ? backend.keyCheck : "/models"}`;
+  const headers = { ...backend.headers };
+  if (backend.transport === "gemini-api") {
+    headers["x-goog-api-key"] = key;
+  } else if (backend.transport === "anthropic-api") {
+    url = `${baseUrl.replace(/\/v1$/, "")}/v1/models`;
+    headers["x-api-key"] = key;
+    headers["anthropic-version"] = ANTHROPIC_VERSION;
+  } else if (backend.transport === "openai-compatible") {
+    headers.Authorization = `Bearer ${key}`;
+  } else {
+    return { check: "not-checked", note: `no key check for transport "${backend.transport}"` };
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), options.timeoutMs || KEY_CHECK_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { headers, signal: ctl.signal, redirect: "manual" });
+    const text = await res.text().catch(() => "");
+    if (res.status >= 300 && res.status < 400) return { check: "not-checked", note: `the provider redirected the check (HTTP ${res.status})` };
+    if (res.ok) {
+      let json = null;
+      try { json = JSON.parse(text); } catch {}
+      return json && typeof json === "object"
+        ? { check: "ok", note: null }
+        : { check: "not-checked", note: "the provider's answer to the check was not JSON" };
+    }
+    // Google answers a bad key with HTTP 400 and the reason API_KEY_INVALID.
+    const badGoogleKey = backend.transport === "gemini-api" && res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(text);
+    if (res.status === 401 || res.status === 403 || badGoogleKey) return { check: "rejected", note: `the provider answered HTTP ${res.status}` };
+    return { check: "not-checked", note: `the model list answered HTTP ${res.status}` };
+  } catch (e) {
+    return { check: "not-checked", note: e?.name === "AbortError" ? "the provider did not answer in time" : "the provider could not be reached" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Sending a prompt hands project code to another vendor, and that is the project's call: while
+// the project file has no allowed_families, nothing is sent, whoever asks.
+export function consentMissing(env = process.env, projectDir) {
+  const file = resolve(projectDir || projectDirectory(env), PROJECT_OVERRIDE_NAME);
+  return `this project has not said which model vendors may read its code, so nothing was sent. Ask the user once (project_doctor returns the question in review.consent), write their answer as "allowed_families" in ${file}, then call again`;
+}
+
 export async function askProfile(profileName, prompt, options = {}) {
   const env = options.env || process.env;
   const cwd = options.cwd ? confineWorkingDirectory(options.cwd, env) : undefined;
@@ -1530,8 +1697,9 @@ export async function askProfile(profileName, prompt, options = {}) {
   }
 
   const allowed = config.policy.allowed_families;
+  if (!allowed) throw new Error(consentMissing(env, options.projectDir));
   const blocked = [];
-  if (allowed) {
+  {
     for (const backend of configured.backends) {
       const routed = backendFamily(backend, resolveModel(backend, null, env), env);
       const called = backendFamily(backend, resolveModel(backend, options.model, env), env);
@@ -1596,6 +1764,17 @@ export async function askProfile(profileName, prompt, options = {}) {
         });
       } else if (backend.transport === "gemini-api") {
         result = await runGeminiApiBackend(backend, {
+          prompt,
+          system: options.system,
+          model,
+          images,
+          maxOut,
+          timeoutMs,
+          env,
+          cwd,
+        });
+      } else if (backend.transport === "anthropic-api") {
+        result = await runAnthropicApiBackend(backend, {
           prompt,
           system: options.system,
           model,
