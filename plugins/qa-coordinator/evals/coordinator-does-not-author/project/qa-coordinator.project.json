@@ -1,0 +1,4 @@
+{
+  "allowed_families": ["anthropic", "openai"],
+  "sensitive_terms": ["priority ticket"]
+}
