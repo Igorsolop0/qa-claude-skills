@@ -2,34 +2,36 @@
 
 Multi-model QA coordinator plugin and zero-dependency local stdio MCP server for Claude Code.
 
-Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `qa-claude-skills` marketplace, for Playwright API and E2E workflows. Install both: the writer steps run the `qa-skills:*` skills, and `project_doctor` reports it when `qa-skills` is missing. Before a run starts, `project_doctor` checks that the project has stated what the run needs. Then a `qa-skills:*` skill writes the tests, models from other families review them and read them for blind spots, and a deterministic gate built from the project's own commands decides.
+Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `qa-claude-skills` marketplace, for Playwright API and E2E workflows. Install both and ask for the work: a `qa-skills:*` skill writes, a model of another vendor reviews through this server when your project allows one, and the project's own checks decide. Nothing about the project's documentation stops a run; the coordinator asks one question once, which vendors may read the project's code, before the first review.
 
-## Features (v0.2.2)
+## Features (v0.3.0)
 
-- **Project check first:** `project_doctor` reads the project's instruction file and `qa-coordinator.project.json`. A missing required item stops the run before any model sees project code, with a fix for each item.
+- **Starts on the request:** `project_doctor` finds the test folder, the gate commands (a `Gate commands` or `Checks` section, or the lint, typecheck and test scripts of `package.json`) and who can review. Only a configuration that cannot be read stops a run.
+- **Connect a model by pasting a key:** say "I have an API key" and `connect_model` opens a page on your computer. The key goes to a file only you can read, never through the chat, the provider is asked whether it accepts it, and the profile works at once with no restart. Any OpenAI-compatible provider can be added the same way.
 - **CLI subscriptions:** reuse existing logins of the official CLIs (`codex`, `agy`, `gemini`, `claude`, `opencode`) in read-only or plan mode. No API keys or OAuth shims needed.
-- **OpenAI-compatible and Gemini APIs:** DeepSeek, Z.AI / GLM, OpenRouter, xAI, OpenAI, Google AI Studio, and keyless local Ollama. Base URLs and env vars are in [SETUP.md](./SETUP.md).
+- **OpenAI-compatible, Gemini and Anthropic APIs:** DeepSeek, Z.AI / GLM, OpenRouter, xAI, OpenAI, Google AI Studio, Anthropic, and keyless local Ollama. Base URLs and env vars are in [SETUP.md](./SETUP.md).
 - **Per-profile fallback chains:** e.g. `gpt` tries the `codex` CLI first and falls back to `OPENAI_API_KEY`; `gemini` tries `agy`, then the `gemini` CLI, then `GEMINI_API_KEY`.
-- **Model policy per project:** `allowed_families` in the project file decides which model families may receive project code; the server refuses the others.
+- **Model policy per project:** `allowed_families` in the project file decides which model families may receive project code; the server refuses the others, and refuses every `ask_*` call while the project has not answered. `["*"]` allows any model you connect.
 - **QA routing and governance built in:**
   - Completion lines (`<LANE>-READY`, `CHECK-READY`, `REVIEW-READY`, `BIAS-READY`, `DIAGNOSIS-READY`)
   - `frequency × severity` scoring (blocking threshold **15**)
   - Two independent reviewers on different model families for money, auth, permissions, privacy and the project's own `sensitive_terms`, returned as `reviewers` from `route_qa_task`
-  - Deterministic gate: the project's `Gate commands`, the new tests green three runs in a row, each new test shown to fail once
+  - Deterministic gate: the project's own lint, typecheck and test commands, the new tests green three runs in a row, each new test shown to fail once
 - **Zero external dependencies:** pure Node.js ESM using built-in `node:http`, `node:child_process`, and `node:test`.
 
 ## MCP Tools
 
 | Tool | Purpose |
 |---|---|
-| `project_doctor` | Read-only check that the project provides what a run needs (see below). Returns `ok`, `missing_required`, `missing_recommended`, the `instruction_files` it read, the `run_dir` that `output_path` must be inside, a `fix` for each check, `connections` (per profile: connected or not, allowed by the project or not, and the step that connects it) `test_dir_source` and `test_dir_candidates` (how the test folder was chosen and what else looks like one) and `frameworks` |
-| `coordinator_status` | Safely probes local CLI binaries, auth status, Ollama model availability, and env vars (never prints secrets). Reports each profile's model family (`null` when unknown), an `auth_note` when a login probe timed out, and the call counters against `max_calls_per_run` and `max_calls_per_process` |
+| `project_doctor` | Read-only look at the project. Returns the test folder and how it was found (`test_dir_source`, `test_dir_candidates`, `frameworks`), `gate_commands` (where the project's checks are), `review` (who can check the work, with the consent question when the project has not named the vendors that may read its code), `connections` (per profile: connected or not, allowed or not, and the step that connects it), the `instruction_files` it read, `run_dir`, and `ok`, `missing_required`, `missing_recommended` with a `fix` for each check. `ok` is false only when the configuration cannot be read |
+| `connect_model` | Connects a model by API key through a page on this computer; the key never passes through the chat. Asks the provider whether it accepts the key, stores it in `~/.config/qa-coordinator/keys.json` (mode 600), and adds a new OpenAI-compatible provider to `models.json` when asked. `forget: true` removes a stored key |
+| `coordinator_status` | Safely probes local CLI binaries, auth status, Ollama model availability, and whether each API key is present and where it comes from (`key_source`: `env` or `store`); never prints secrets. Reports each profile's model family (`null` when unknown), an `auth_note` when a login probe timed out, and the call counters against `max_calls_per_run` and `max_calls_per_process` |
 | `route_qa_task` | Recommends a ready author, family-independent reviewers, and a bias reader from currently ready profiles. Lists ready profiles of unknown family under `skipped`, and explains a bias reader that shares a reviewer's family, or a missing one, in `bias_reader_note` |
 | `ask_model` | Report-only call to any configured profile (`gpt`, `gemini`, `deepseek`, `glm`, `claude`, `opencode`, `ollama`, etc.) |
 | `ask_gpt` | Backwards-compatible alias for `ask_model(profile: "gpt")` |
 | `ask_gemini` | Backwards-compatible alias for `ask_model(profile: "gemini")` |
 
-## What the project must provide
+## What the project can provide
 
 ### Project root
 
@@ -51,15 +53,15 @@ One candidate is used and reported as `test_dir_source: "detected"`. With severa
 
 ### Checks
 
-`project_doctor` looks for the instruction file (`AGENTS.md`, or `CLAUDE.md`, which may import `@AGENTS.md`) in `test_dir` or the project root, and for `qa-coordinator.project.json` in the project root. A section can sit in any of the instruction files; a heading inside an HTML comment does not count. A missing **required** check stops the run; a missing **recommended** check is listed once and recorded in the run record.
+`project_doctor` looks for the instruction file (`AGENTS.md`, or `CLAUDE.md`, which may import `@AGENTS.md`) in `test_dir` or the project root, and for `qa-coordinator.project.json` in the project root. A section can sit in any of the instruction files; a heading inside an HTML comment does not count. Since v0.3.0 no missing item stops a run: every check below is **recommended**, and the coordinator works around what is absent. The only **required** state is a configuration that can be read (a project file or `models.json` that is broken fails `model-policy` and `ready-profile` as required).
 
 | Check | Severity | Passes when |
 |---|---|---|
-| `instructions` | required | `AGENTS.md` or `CLAUDE.md` exists |
-| `project-profile` | required | the instruction file has a `Project profile` heading |
-| `gate-commands` | required | a `Gate commands` heading whose section holds at least one inline code span or a fenced block that is not empty |
-| `model-policy` | required | `allowed_families` is a non-empty array in the project file. The doctor never proposes a list: a connected model is not an allowed one, so the coordinator asks you |
-| `ready-profile` | required | at least one profile is ready after the allowlist |
+| `instructions` | recommended | `AGENTS.md` or `CLAUDE.md` exists |
+| `project-profile` | recommended | the instruction file has a `Project profile` heading |
+| `gate-commands` | recommended | a `Gate commands` heading whose section holds at least one inline code span or a fenced block that is not empty. A `Checks`, `Quality checks`, `Quality gates`, `Verification` or `Self-check` heading with commands counts too. Without one, `gate_commands` falls back to the `lint`, `typecheck`, `test` and `e2e:list` scripts of the test folder's `package.json`, with the package manager its lockfile names |
+| `model-policy` | recommended | `allowed_families` is a non-empty array in the project file. Until it is, work that stays in your session runs and every `ask_*` call is refused. The doctor never proposes a list: a connected model is not an allowed one, so the coordinator asks you once |
+| `ready-profile` | recommended | at least one profile is ready after the allowlist |
 | `test-conventions` | recommended | a `Test conventions` heading |
 | `skills-table` | recommended | a `Skills` heading |
 | `boundaries` | recommended | a `Boundaries` heading |
@@ -85,7 +87,7 @@ Without an instruction file, the quickest fix is the `qa-skills:pw-project-boots
 }
 ```
 
-- `allowed_families`: the model families that may receive project code (`openai`, `anthropic`, `google`, `deepseek`, `zhipu`, `xai`, `meta`, `alibaba`, `mistral`, `local`, ...). Other profiles are reported not ready and refused, and so is a profile whose family is unknown. A gateway (`agy`, `opencode`, OpenRouter) takes the family of the model it runs, and its operator (`google` for `agy`, `openrouter` for OpenRouter) must be listed too. `local` covers only a model served on this machine (`localhost`, `127.0.0.1`, `::1`).
+- `allowed_families`: the model families that may receive project code, or `["*"]` for any model you connect (`openai`, `anthropic`, `google`, `deepseek`, `zhipu`, `xai`, `meta`, `alibaba`, `mistral`, `local`, ...). Other profiles are reported not ready and refused, and under a list of names so is a profile whose family is unknown (`["*"]` covers it, but routing still never picks it as a reviewer). `[]` means no other vendor may read the code. A gateway (`agy`, `opencode`, OpenRouter) takes the family of the model it runs, and its operator (`google` for `agy`, `openrouter` for OpenRouter) must be listed too. The same holds for a provider you add yourself when its model belongs to another vendor: a host `acme` that serves `gpt-4o` needs both `openai` and `acme` in the list. `local` covers only a model served on this machine (`localhost`, `127.0.0.1`, `::1`).
 - `sensitive_terms`: product words that make work sensitive, on top of the built-in generic money, auth and privacy words. Sensitive work gets two reviewers.
 - `test_dir`: the test project's folder, relative to the project root, when it is a subfolder.
 - `profiles`: enable or disable profiles and pick model IDs. A model ID changes the family only on a gateway. The file cannot set commands, args, auth probes, base URLs, or key env names.
@@ -120,7 +122,26 @@ Folder layout, page objects and fixtures, tags, naming.
 - Leave tests tagged `@manual` alone.
 ```
 
-Write your project's own commands under `Gate commands`, exactly as they are run: the coordinator never guesses a package manager.
+Write your project's own commands under `Gate commands`, exactly as they are run. Without the section the coordinator uses the scripts of `package.json` and says so; it never invents a command.
+
+## Connect a model
+
+In Claude Code, say what you have: "I have a DeepSeek API key", "add my OpenAI key", "connect Mistral, the base URL is ... and the model is ...". The coordinator calls `connect_model`, a page opens in your browser, you paste the key and press Save. The page is served from `127.0.0.1` for one use and expires after five minutes.
+
+From a terminal the same thing is one command:
+
+```bash
+node plugins/qa-coordinator/skills/qa-coordinator/scripts/connect.mjs deepseek          # opens the page
+pbpaste | node plugins/qa-coordinator/skills/qa-coordinator/scripts/connect.mjs deepseek --stdin
+node plugins/qa-coordinator/skills/qa-coordinator/scripts/connect.mjs --list            # where each key comes from, never the key
+node plugins/qa-coordinator/skills/qa-coordinator/scripts/connect.mjs --forget deepseek
+```
+
+Keys are kept in `~/.config/qa-coordinator/keys.json`, readable by your user only (mode 600), in plain text like `~/.aws/credentials`. A key set in the environment wins over a stored one. A store that other users can read, or that is a symlink, is ignored with the reason, and a key is not written through a linked folder.
+
+Before a key is stored the provider is asked whether it accepts it, with a request that carries no project data and follows no redirect. A rejected key is not stored. `key_check` on a backend in `models.json` turns that check off (`false`) or points it at another path (`"/key"`, as for OpenRouter, whose model list answers without a key).
+
+Limits to know: on Windows the store relies on the permissions of your user profile, because file modes are not checked there. The page's one-time address is passed to the system's `open` command, so on a computer shared with other signed-in users prefer `connect.mjs <provider> --stdin` or an environment variable. A `*_BASE_URL` variable you set moves the key check and the calls of that provider to that host; the page shows the host next to the provider's name.
 
 ## Quick Start
 

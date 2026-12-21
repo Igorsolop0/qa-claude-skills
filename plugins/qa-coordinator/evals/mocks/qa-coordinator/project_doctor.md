@@ -110,6 +110,23 @@
       ]
     }
   ],
+  "gate_commands": {
+    "source": "instruction-file",
+    "file": "./AGENTS.md",
+    "section": "Gate commands",
+    "cwd": null,
+    "package_manager": null,
+    "commands": []
+  },
+  "review": {
+    "state": "ready",
+    "families": [
+      "openai",
+      "anthropic"
+    ],
+    "consent": null,
+    "note": null
+  },
   "ok": true,
   "missing_required": [],
   "missing_recommended": [
@@ -119,7 +136,7 @@
     {
       "id": "instructions",
       "title": "Instruction file",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "found ./AGENTS.md, ./CLAUDE.md",
       "fix": null
@@ -127,7 +144,7 @@
     {
       "id": "project-profile",
       "title": "Project profile section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "found \"## Project profile\" in ./AGENTS.md",
       "fix": null
@@ -135,7 +152,7 @@
     {
       "id": "gate-commands",
       "title": "Gate commands section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "found \"## Gate commands\" in ./AGENTS.md with commands",
       "fix": null
@@ -143,7 +160,7 @@
     {
       "id": "model-policy",
       "title": "Allowed model families",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "allowed: anthropic, openai",
       "fix": null
@@ -151,7 +168,7 @@
     {
       "id": "ready-profile",
       "title": "Ready model profile",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "ready: gpt (openai), claude (anthropic)",
       "fix": null

@@ -25,7 +25,7 @@ Read <run-dir>/common.md first, then the project's instruction files: <instructi
 - Secrets: never print values from `.env`.
 
 ## Done means
-- The commands from the `Gate commands` section of the instruction file (typecheck, lint, tests), run exactly as written; the new tests green three times in a row; each new test shown to fail once.
+- The project's gate commands from `common.md` (typecheck, lint, tests), run exactly as written; the new tests green three times in a row; each new test shown to fail once.
 - Evidence paths for each check.
 - When the skill stops to ask the user something, write the question into the hand-over and stop; the coordinator brings it to the user.
 

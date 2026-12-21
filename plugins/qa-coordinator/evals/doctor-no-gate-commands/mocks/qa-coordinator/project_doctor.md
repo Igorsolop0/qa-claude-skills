@@ -110,18 +110,38 @@
       ]
     }
   ],
-  "ok": false,
-  "missing_required": [
-    "gate-commands"
-  ],
+  "gate_commands": {
+    "source": "package-scripts",
+    "file": "./package.json",
+    "section": null,
+    "cwd": ".",
+    "package_manager": null,
+    "commands": [
+      "npm run typecheck",
+      "npm run lint",
+      "npm run test"
+    ]
+  },
+  "review": {
+    "state": "ready",
+    "families": [
+      "openai",
+      "anthropic"
+    ],
+    "consent": null,
+    "note": null
+  },
+  "ok": true,
+  "missing_required": [],
   "missing_recommended": [
+    "gate-commands",
     "dual-review"
   ],
   "checks": [
     {
       "id": "instructions",
       "title": "Instruction file",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "found ./AGENTS.md, ./CLAUDE.md",
       "fix": null
@@ -129,7 +149,7 @@
     {
       "id": "project-profile",
       "title": "Project profile section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "found \"## Project profile\" in ./AGENTS.md",
       "fix": null
@@ -137,15 +157,15 @@
     {
       "id": "gate-commands",
       "title": "Gate commands section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "missing",
-      "detail": "no \"Gate commands\" heading (# to ###) in ./AGENTS.md, ./CLAUDE.md",
+      "detail": "no \"Gate commands\" heading (# to ###) in ./AGENTS.md, ./CLAUDE.md; the run uses the scripts of ./package.json instead: npm run typecheck, npm run lint, npm run test",
       "fix": "add a \"## Gate commands\" section to ./AGENTS.md with the lint, typecheck and test commands in backticks or a fenced block"
     },
     {
       "id": "model-policy",
       "title": "Allowed model families",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "allowed: anthropic, openai",
       "fix": null
@@ -153,7 +173,7 @@
     {
       "id": "ready-profile",
       "title": "Ready model profile",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "ready: gpt (openai), claude (anthropic)",
       "fix": null

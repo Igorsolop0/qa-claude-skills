@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "project_doctor",
-      "description": "Run this first, before route_qa_task or any ask_* call. Read-only check of the project's QA setup: instruction file sections, qa-coordinator.project.json policy, Playwright config, the qa-skills plugin and ready model families; run_dir is the folder output_path must be inside. connections lists every model profile: connected or not, allowed by the project or not, and the step that connects it; show it to the user on every first call. When no test_dir is set, the doctor looks for the test project below the root (framework config, then a manifest that names a framework, then folder names): test_dir_source says how test_dir was chosen (argument, project-file, detected, project-root), test_dir_candidates lists what it found, and frameworks names what the test folder uses. If ok is false, dispatch nothing and do not do the work yourself instead: show each missing_required check with its fix and offer to fix them with the user.",
+      "description": "Run this first, before route_qa_task or any ask_* call. Read-only look at the project, so that the work can start without questions the project already answers. test_dir is the test folder and test_dir_source says how it was found (argument, project-file, detected, project-root); test_dir_candidates lists what else looks like one, frameworks names what it uses. gate_commands says where the project's lint, typecheck and test commands are: a section of the instruction file, or the scripts of package.json. review says who can check the work: ready, needs-consent (ask the user the one question in review.consent before the first ask_* call and write the answer to the project file), none-connected or none-allowed (do the work and say it had no independent review). connections lists every model profile and the step that connects it. run_dir is the folder output_path must be inside. ok is false only when the configuration cannot be read; a missing section or policy never stops the work, so do not answer the user with a list of what is missing: start on what they asked.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -15,13 +15,54 @@
     },
     {
       "name": "coordinator_status",
-      "description": "Inspect configured model profiles and backends: CLI binaries, auth readiness, API key env presence, the model family of each profile and backend (null when unknown) and each gateway backend's operator. CLI logins are probed fresh on every call; a probe that times out leaves the backend ready with auth_checked false and an auth_note. Reports the run budget (calls_used, max_calls_per_run) and the process ceiling (process_calls_used, max_calls_per_process); run_dir is the folder output_path must be inside. Never prints secret values.",
+      "description": "Inspect configured model profiles and backends: CLI binaries, auth readiness, whether an API key is present and where it comes from (key_source: env or store), the model family of each profile and backend (null when unknown) and each gateway backend's operator. CLI logins are probed fresh on every call; a probe that times out leaves the backend ready with auth_checked false and an auth_note. Reports the run budget (calls_used, max_calls_per_run) and the process ceiling (process_calls_used, max_calls_per_process); run_dir is the folder output_path must be inside. Never prints secret values.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "run_id": {
             "type": "string",
             "description": "Optional run id whose call budget should be reported."
+          }
+        }
+      }
+    },
+    {
+      "name": "connect_model",
+      "description": "Connect a model by API key. Call it as soon as the user says they have an API key or want to add a model (OpenAI, Anthropic, Gemini, DeepSeek, Z.AI GLM, xAI, OpenRouter or any OpenAI-compatible provider). It opens a page on this computer where the user pastes the key; the key goes to a file only they can read and never passes through the chat, so never ask for a key in the chat and never accept one typed there. The provider is asked whether it accepts the key, and a rejected key is not saved. The key works from the next call on, with no restart. Returns when the user saves or cancels, or with the page address when no browser could be opened. For a provider that is not built in, pass name, base_url and model from the provider's API docs; the user confirms them on the page. forget: true removes a stored key.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "Built-in provider or profile name: openai (gpt), anthropic (claude), gemini, deepseek, glm, xai, openrouter. Omit to let the user pick on the page. Another name starts a new OpenAI-compatible provider of that name."
+          },
+          "name": {
+            "type": "string",
+            "description": "New provider only: short lower-case profile name, such as mistral."
+          },
+          "base_url": {
+            "type": "string",
+            "description": "New provider only: the API base URL from the provider's docs, https only."
+          },
+          "model": {
+            "type": "string",
+            "description": "New provider only: the model id to call."
+          },
+          "family": {
+            "type": "string",
+            "description": "New provider only, optional: the vendor of the model, when the model id does not show it."
+          },
+          "gateway": {
+            "type": "boolean",
+            "description": "New provider only: true when the service hosts models of other vendors, so that the project must allow the service as well as the model's vendor."
+          },
+          "forget": {
+            "type": "boolean",
+            "description": "Remove the stored key of provider instead of adding one."
+          },
+          "wait_seconds": {
+            "type": "number",
+            "description": "How long the page waits for the user (default 300, at most 900)."
           }
         }
       }

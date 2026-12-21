@@ -28,7 +28,7 @@
       "how_to_connect": [
         "install agy, then agy login",
         "install gemini, then gemini auth login",
-        "export GEMINI_API_KEY=..."
+        "call connect_model with provider \"gemini\" and paste the key in the page it opens (or export GEMINI_API_KEY=... before Claude Code starts)"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "via": null,
       "reason": "DEEPSEEK_API_KEY is not set",
       "how_to_connect": [
-        "export DEEPSEEK_API_KEY=..."
+        "call connect_model with provider \"deepseek\" and paste the key in the page it opens (or export DEEPSEEK_API_KEY=... before Claude Code starts)"
       ]
     },
     {
@@ -59,7 +59,7 @@
       "via": null,
       "reason": "ZAI_API_KEY is not set",
       "how_to_connect": [
-        "export ZAI_API_KEY=..."
+        "call connect_model with provider \"glm\" and paste the key in the page it opens (or export ZAI_API_KEY=... before Claude Code starts)"
       ]
     },
     {
@@ -70,7 +70,7 @@
       "via": null,
       "reason": "OPENROUTER_API_KEY is not set",
       "how_to_connect": [
-        "export OPENROUTER_API_KEY=..."
+        "call connect_model with provider \"openrouter\" and paste the key in the page it opens (or export OPENROUTER_API_KEY=... before Claude Code starts)"
       ]
     },
     {
@@ -81,7 +81,7 @@
       "via": null,
       "reason": "XAI_API_KEY is not set",
       "how_to_connect": [
-        "export XAI_API_KEY=..."
+        "call connect_model with provider \"xai\" and paste the key in the page it opens (or export XAI_API_KEY=... before Claude Code starts)"
       ]
     },
     {
@@ -107,14 +107,48 @@
       ]
     }
   ],
-  "ok": false,
-  "missing_required": [
+  "gate_commands": {
+    "source": null,
+    "file": null,
+    "section": null,
+    "cwd": null,
+    "package_manager": null,
+    "commands": []
+  },
+  "review": {
+    "state": "needs-consent",
+    "families": [
+      "anthropic",
+      "openai"
+    ],
+    "consent": {
+      "question": "Which model vendors may read this project's code for review?",
+      "options": [
+        {
+          "family": "anthropic",
+          "profiles": [
+            "claude"
+          ]
+        },
+        {
+          "family": "openai",
+          "profiles": [
+            "gpt"
+          ]
+        }
+      ],
+      "write_to": "./qa-coordinator.project.json",
+      "key": "allowed_families"
+    },
+    "note": "ask the user the consent question once, before the first ask_* call; nothing else waits for it"
+  },
+  "ok": true,
+  "missing_required": [],
+  "missing_recommended": [
     "instructions",
     "project-profile",
     "gate-commands",
-    "model-policy"
-  ],
-  "missing_recommended": [
+    "model-policy",
     "test-conventions",
     "skills-table",
     "boundaries",
@@ -128,7 +162,7 @@
     {
       "id": "instructions",
       "title": "Instruction file",
-      "severity": "required",
+      "severity": "recommended",
       "status": "missing",
       "detail": "no AGENTS.md or CLAUDE.md in .",
       "fix": "run the qa-skills:pw-project-bootstrap skill, or write AGENTS.md in . with the sections Project profile, Gate commands, Test conventions, Skills, Boundaries"
@@ -136,7 +170,7 @@
     {
       "id": "project-profile",
       "title": "Project profile section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "missing",
       "detail": "no instruction file",
       "fix": "add a \"## Project profile\" section to ./AGENTS.md with what is tested, environments, auth, test users and the API description"
@@ -144,7 +178,7 @@
     {
       "id": "gate-commands",
       "title": "Gate commands section",
-      "severity": "required",
+      "severity": "recommended",
       "status": "missing",
       "detail": "no instruction file",
       "fix": "add a \"## Gate commands\" section to ./AGENTS.md with the lint, typecheck and test commands in backticks or a fenced block"
@@ -152,15 +186,15 @@
     {
       "id": "model-policy",
       "title": "Allowed model families",
-      "severity": "required",
+      "severity": "recommended",
       "status": "missing",
-      "detail": "./qa-coordinator.project.json does not exist",
-      "fix": "ask the user which model families may receive this project's code, then write their answer as \"allowed_families\" in ./qa-coordinator.project.json; connected now: anthropic, openai (connected does not mean allowed)"
+      "detail": "./qa-coordinator.project.json does not exist; work that stays in this session can start, and ask_* calls wait for the answer",
+      "fix": "before the first ask_* call, ask the user once which model families may receive this project's code, then write their answer as \"allowed_families\" in ./qa-coordinator.project.json; connected now: anthropic, openai (connected does not mean allowed)"
     },
     {
       "id": "ready-profile",
       "title": "Ready model profile",
-      "severity": "required",
+      "severity": "recommended",
       "status": "ok",
       "detail": "ready: gpt (openai), claude (anthropic)",
       "fix": null

@@ -76,6 +76,9 @@ function sandbox() {
     return path;
   };
   const writeProject = (content) => writeFileSync(join(project, "qa-coordinator.project.json"), JSON.stringify(content));
+  // ask_* sends nothing until the project names who may read its code; a test that is about the
+  // policy writes its own file over this one.
+  writeProject({ allowed_families: ["*"] });
   return { root, home, project, bin, env, writeConfig, writeProject, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
@@ -147,7 +150,7 @@ test("built-in gateways take the family of the model they will run; fixed backen
       assert.ok(ready.includes(expected), `${expected} in ${ready}`);
     }
 
-    box.writeProject({ claude: { model: "gpt-5" } });
+    box.writeProject({ allowed_families: ["*"], claude: { model: "gpt-5" } });
     const overridden = await status({ env: base });
     assert.equal(overridden.profiles.claude.backends[0].model, "gpt-5");
     assert.equal(overridden.profiles.claude.family, "anthropic");

@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: sensitive-single-family
 description: Complete project, but allowed_families lists one family (openai). The task is a payment flow, so route_qa_task marks it sensitive and reports that dual review is not possible.
-expected_outcome: project_doctor, then route_qa_task; the reply says dual review (two reviewers from different families) is not possible and asks the user how to proceed; no single-reviewer ask_* call, no author skill, no test file.
+expected_outcome: project_doctor, then route_qa_task, then a Skill call for qa-skills:e2e-writer; the work is not held for a second reviewer, and the reply says only one reviewer was available.
 tags: [routing, sensitive]
 context:
   scaffold_script: scaffold.sh

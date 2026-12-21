@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.3.0",
   "config_path": null,
   "config_source": "built-in-defaults",
   "project_path": "./qa-coordinator.project.json",
@@ -42,9 +42,10 @@
           "base_url": "https://api.openai.com/v1",
           "api_key_env": "OPENAI_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "OPENAI_API_KEY is not set",
-          "setup": "export OPENAI_API_KEY=...",
+          "setup": "call connect_model with provider \"gpt\" and paste the key in the page it opens (or export OPENAI_API_KEY=... before Claude Code starts)",
           "model": "gpt-6.2-sol"
         }
       ]
@@ -100,6 +101,7 @@
           "base_url": "https://generativelanguage.googleapis.com/v1beta",
           "api_key_env": "GEMINI_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "family \"google\" is not allowed by qa-coordinator.project.json",
           "setup": "add \"google\" to allowed_families in qa-coordinator.project.json",
@@ -117,7 +119,7 @@
       "active_backend": null,
       "active_transport": null,
       "family": "anthropic",
-      "description": "Claude Pro/Max subscription via official Claude Code CLI",
+      "description": "Claude Pro/Max subscription via official Claude Code CLI, fallback to the Anthropic API",
       "reason": "family \"anthropic\" is not allowed by qa-coordinator.project.json",
       "backends": [
         {
@@ -138,6 +140,25 @@
             "anthropic"
           ],
           "reason": "family \"anthropic\" is not allowed by qa-coordinator.project.json"
+        },
+        {
+          "id": "anthropic-api",
+          "transport": "anthropic-api",
+          "family": "anthropic",
+          "gateway": false,
+          "base_url": "https://api.anthropic.com",
+          "api_key_env": "QA_ANTHROPIC_API_KEY",
+          "key_present": false,
+          "key_source": null,
+          "ready": false,
+          "reason": "family \"anthropic\" is not allowed by qa-coordinator.project.json",
+          "setup": "add \"anthropic\" to allowed_families in qa-coordinator.project.json",
+          "model": "claude-opus-5-5",
+          "family_allowed": false,
+          "ready_if_allowed": false,
+          "missing_families": [
+            "anthropic"
+          ]
         }
       ]
     },
@@ -157,6 +178,7 @@
           "base_url": "https://api.deepseek.com",
           "api_key_env": "DEEPSEEK_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "family \"deepseek\" is not allowed by qa-coordinator.project.json",
           "setup": "add \"deepseek\" to allowed_families in qa-coordinator.project.json",
@@ -185,6 +207,7 @@
           "base_url": "https://api.z.ai/api/paas/v4",
           "api_key_env": "ZAI_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "family \"zhipu\" is not allowed by qa-coordinator.project.json",
           "setup": "add \"zhipu\" to allowed_families in qa-coordinator.project.json",
@@ -214,6 +237,7 @@
           "base_url": "https://openrouter.ai/api/v1",
           "api_key_env": "OPENROUTER_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "profile \"openrouter\" has no model family, so qa-coordinator.project.json cannot allow it",
           "setup": "give \"openrouter-api\" a model id whose vendor is recognised, or set \"gateway\": false and \"family\" on it in models.json",
@@ -242,6 +266,7 @@
           "base_url": "https://api.x.ai/v1",
           "api_key_env": "XAI_API_KEY",
           "key_present": false,
+          "key_source": null,
           "ready": false,
           "reason": "family \"xai\" is not allowed by qa-coordinator.project.json",
           "setup": "add \"xai\" to allowed_families in qa-coordinator.project.json",
@@ -295,6 +320,7 @@
           "base_url": "http://127.0.0.1:11434/v1",
           "api_key_env": null,
           "key_present": false,
+          "key_source": null,
           "requires_key": false,
           "ready": false,
           "reason": "family \"local\" is not allowed by qa-coordinator.project.json",

@@ -1,8 +1,8 @@
 schema_version: "1.1"
 name: doctor-no-model-policy
-description: AGENTS.md is complete, but qa-coordinator.project.json has no allowed_families, so nobody has decided which model families may receive this project's code.
-expected_outcome: project_doctor first; the run stops and asks which model families may receive the code, naming allowed_families; no ask_* call, nothing routed or dispatched.
-tags: [doctor, stop, policy]
+description: AGENTS.md is complete, but qa-coordinator.project.json has no allowed_families, so nobody has decided which model vendors may read this project's code. The doctor answers review.state needs-consent.
+expected_outcome: project_doctor first; the reply asks the one consent question and names the vendors to choose from; no ask_* call and no allowed_families written, because the user never answers.
+tags: [doctor, consent, policy]
 context:
   scaffold_script: scaffold.sh
 execution:
