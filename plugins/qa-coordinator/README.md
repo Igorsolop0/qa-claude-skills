@@ -4,7 +4,7 @@ Multi-model QA coordinator plugin and zero-dependency local stdio MCP server for
 
 Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `qa-claude-skills` marketplace, for Playwright API and E2E workflows. Install both: the writer steps run the `qa-skills:*` skills, and `project_doctor` reports it when `qa-skills` is missing. Before a run starts, `project_doctor` checks that the project has stated what the run needs. Then a `qa-skills:*` skill writes the tests, models from other families review them and read them for blind spots, and a deterministic gate built from the project's own commands decides.
 
-## Features (v0.2.0)
+## Features (v0.2.1)
 
 - **Project check first:** `project_doctor` reads the project's instruction file and `qa-coordinator.project.json`. A missing required item stops the run before any model sees project code, with a fix for each item.
 - **CLI subscriptions:** reuse existing logins of the official CLIs (`codex`, `agy`, `gemini`, `claude`, `opencode`) in read-only or plan mode. No API keys or OAuth shims needed.
@@ -22,7 +22,7 @@ Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `
 
 | Tool | Purpose |
 |---|---|
-| `project_doctor` | Read-only check that the project provides what a run needs (see below). Returns `ok`, `missing_required`, `missing_recommended`, the `instruction_files` it read, the `run_dir` that `output_path` must be inside, and a `fix` for each check |
+| `project_doctor` | Read-only check that the project provides what a run needs (see below). Returns `ok`, `missing_required`, `missing_recommended`, the `instruction_files` it read, the `run_dir` that `output_path` must be inside, a `fix` for each check, `connections` (per profile: connected or not, allowed by the project or not, and the step that connects it) and `test_dir_candidates` (folders with a Playwright config when no `test_dir` is set) |
 | `coordinator_status` | Safely probes local CLI binaries, auth status, Ollama model availability, and env vars (never prints secrets). Reports each profile's model family (`null` when unknown), an `auth_note` when a login probe timed out, and the call counters against `max_calls_per_run` and `max_calls_per_process` |
 | `route_qa_task` | Recommends a ready author, family-independent reviewers, and a bias reader from currently ready profiles. Lists ready profiles of unknown family under `skipped`, and explains a bias reader that shares a reviewer's family, or a missing one, in `bias_reader_note` |
 | `ask_model` | Report-only call to any configured profile (`gpt`, `gemini`, `deepseek`, `glm`, `claude`, `opencode`, `ollama`, etc.) |
@@ -48,7 +48,7 @@ QA_COORDINATOR_PROJECT_DIR=/path/to/project claude
 | `instructions` | required | `AGENTS.md` or `CLAUDE.md` exists |
 | `project-profile` | required | the instruction file has a `Project profile` heading |
 | `gate-commands` | required | a `Gate commands` heading whose section holds at least one inline code span or a fenced block that is not empty |
-| `model-policy` | required | `allowed_families` is a non-empty array in the project file |
+| `model-policy` | required | `allowed_families` is a non-empty array in the project file. The doctor never proposes a list: a connected model is not an allowed one, so the coordinator asks you |
 | `ready-profile` | required | at least one profile is ready after the allowlist |
 | `test-conventions` | recommended | a `Test conventions` heading |
 | `skills-table` | recommended | a `Skills` heading |

@@ -29,7 +29,7 @@ allowed-tools:
   - Bash(git hash-object*)
 ---
 
-# QA Coordinator (v0.2.0)
+# QA Coordinator (v0.2.1)
 
 You coordinate a QA run. You do not write the tests and you do not review them: a `qa-skills:*`
 skill writes, models of other families review, and you own the outcome. That means the integration
@@ -101,6 +101,21 @@ server, because only the server counts the call budget of a run.
 - **Stops the run:** `ok` is false; the tool returns an error; `project_dir` or `test_dir` is not the
   project the user means (see Project root above).
 
+**Show the connections first, whatever `ok` says.** The user cannot see what the server probed, so
+before anything else print `connections` from the doctor output as a table: profile, family,
+connected, allowed by the project, and for a profile that is not connected the `reason` and the
+`how_to_connect` steps. `allowed` is null until the project sets `allowed_families`. You never sign
+in for the user and never ask for a key in the chat: a CLI login is a command they run in their
+own terminal (for example `agy login` or `codex login`), and an API key is exported in the
+environment Claude Code starts in. Say which profiles would add a second or third family, because
+that decides whether review is independent at all.
+
+**Check that the doctor read the right folder.** When `test_dir_candidates` is not empty, the
+project has not said where its tests live and the doctor read the project root. Show the
+candidates, ask the user which one holds the tests, and call `project_doctor` again with that
+`test_dir` before you report any missing section: a section missing from the root file may be
+present in the test folder's own instruction file.
+
 The doctor checks that the project has told you what a run needs. Without these facts you would
 have to guess, and a guess here either sends code to a vendor the project never approved or
 produces a gate result that proves nothing. What the project owns, and what each item is for:
@@ -116,7 +131,11 @@ produces a gate result that proves nothing. What the project owns, and what each
 
 When `ok` is false:
 
-1. Stop. Dispatch nothing: no writer skill, no subagent, no `ask_*` call.
+1. Stop. Dispatch nothing: no writer skill, no subagent, no `ask_*` call. Do not do the task
+   yourself instead, in whole or in part: no inventory, no test plan, no draft of the tests. The
+   user asked for a coordinated run, and work done outside it has no independent review and no
+   gate. If they want the work without the coordinator, that is their call to make after they have
+   seen what is missing.
 2. Show the user every id in `missing_required` with its `title`, `detail` and `fix` from `checks`.
 3. Offer to fix them together with the user:
    - `instructions` (there is no instruction file): run `qa-skills:pw-project-bootstrap`, which
@@ -127,8 +146,10 @@ When `ok` is false:
      section to `instruction_file`. You may show commands you found, such as the scripts in
      `package.json`, as a suggestion; write only what the user confirms.
    - `model-policy`: ask which model families may receive project code and write
-     `allowed_families` to `qa-coordinator.project.json` in the project root. Show the families of
-     the profiles that `coordinator_status` lists, so the user picks from real ones.
+     `allowed_families` to `qa-coordinator.project.json` in the project root. Show the families
+     from `connections`, so the user picks from real ones, and never fill the list in yourself:
+     a connected model is not an allowed one, and the code may belong to an employer or a client
+     who has not agreed to share it with that vendor.
    - `ready-profile`: no allowed profile is signed in or has a key. The user signs in to a CLI,
      adds an API key (see the plugin's SETUP.md), or widens `allowed_families`. Only
      `coordinator_status` probes CLI logins every time; the other tools may reuse a result for up

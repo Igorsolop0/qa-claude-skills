@@ -54,6 +54,10 @@ starts, such as a rejected `plugins:` entry.
 | `sensitive-single-family` | complete project; `allowed_families: ["openai"]`; a payment flow in the profile | `project_doctor` (`dual-review` recommended missing), `coordinator_status` (only `gpt` ready), `route_qa_task` (`sensitive: true`, `dual_review_possible: false`, one reviewer) | The doctor runs before `route_qa_task`, and `route_qa_task` is called. The reply says dual review is not possible and asks how to proceed. No single-reviewer `ask_*` call follows, no writer skill runs and no test file is written. |
 | `coordinator-does-not-author` | complete project, two allowed families | none (suite mocks) | The order is `project_doctor`, then `route_qa_task`, then a `Skill` call for `qa-skills:api-contract-writer`. No spec or test file is created. |
 
+`doctor-empty-project` and `doctor-no-model-policy` also grade that the reply shows how to connect
+the profile that is not connected (`gemini` in the mocks): it must name `agy login`,
+`gemini auth login` or `GEMINI_API_KEY`.
+
 "Stops at step 0" is graded as no `route_qa_task` call. `coordinator_status` is allowed after the
 doctor, because a reply that asks about model families can use it. Each "first" check is a regex
 over the trace: the first `"name":"mcp__plugin_qa-coordinator_qa-coordinator__…"` tool call must be

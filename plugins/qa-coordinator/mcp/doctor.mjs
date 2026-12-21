@@ -1,8 +1,8 @@
 // Read-only project readiness check behind the project_doctor tool.
 
-import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   PROJECT_OVERRIDE_NAME,
   confinePath,
@@ -263,6 +263,62 @@ function qaSkillsState(env) {
   }
 }
 
+const CANDIDATE_DEPTH = 3;
+const CANDIDATE_LIMIT = 10;
+const CANDIDATE_SCAN_LIMIT = 2000;
+const SKIPPED_FOLDERS = new Set(["node_modules", "dist", "build", "coverage", "playwright-report", "test-results"]);
+
+// Folders below the project root that hold a Playwright config, for a project that has not set test_dir.
+function testDirCandidates(projectDir) {
+  const found = [];
+  let scanned = 0;
+  const walk = (dir, depth) => {
+    if (found.length >= CANDIDATE_LIMIT || scanned >= CANDIDATE_SCAN_LIMIT) return;
+    scanned += 1;
+    let entries = [];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    if (depth > 0 && entries.some((entry) => entry.isFile() && PLAYWRIGHT_CONFIGS.includes(entry.name))) {
+      found.push({
+        path: relative(projectDir, dir).split(sep).join("/"),
+        instruction_file: entries.some((entry) => entry.isFile() && (entry.name === "AGENTS.md" || entry.name === "CLAUDE.md")),
+      });
+    }
+    if (depth >= CANDIDATE_DEPTH) return;
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isDirectory() || entry.name.startsWith(".") || SKIPPED_FOLDERS.has(entry.name)) continue;
+      walk(join(dir, entry.name), depth + 1);
+    }
+  };
+  walk(projectDir, 0);
+  return found;
+}
+
+// One row per profile: is it signed in or keyed, may the project use it, and what connects it.
+function connectionRows(profiles, policy) {
+  return profiles.map(([name, profile]) => {
+    const active = profile.backends.find((backend) => backend.id === profile.active_backend);
+    const held = profile.backends.find((backend) => backend.family_allowed === false && backend.ready_if_allowed);
+    const connected = Boolean(profile.ready || held);
+    const blocked = profile.backends.some((backend) => backend.family_allowed === false);
+    const steps = connected ? [] : profile.backends
+      .filter((backend) => backend.setup)
+      .map((backend) => (/^binary "/.test(backend.reason || "") ? `install ${backend.command}, then ${backend.setup}` : backend.setup));
+    return {
+      profile: name,
+      family: profile.family || null,
+      connected,
+      allowed: policy?.allowed_families ? !blocked : null,
+      via: (active || held)?.id || null,
+      reason: profile.ready ? null : profile.reason || null,
+      how_to_connect: [...new Set(steps)],
+    };
+  });
+}
+
 function check(id, title, severity, state, detail, fix = null) {
   return { id, title, severity, status: state, detail, fix: state === "ok" ? null : fix };
 }
@@ -370,7 +426,10 @@ export async function runDoctor(options = {}) {
     }
   }
 
-  const suggestion = JSON.stringify(suggestedFamilies.length ? suggestedFamilies : ["<family>"]);
+  const connectedNote = suggestedFamilies.length
+    ? `connected now: ${suggestedFamilies.join(", ")} (connected does not mean allowed)`
+    : "no model is connected yet (connections lists the steps)";
+  const askFamilies = `ask the user which model families may receive this project's code, then write their answer as "allowed_families" in ${projectFile}; ${connectedNote}`;
   if (configError) {
     checks["model-policy"] = check("model-policy", "Allowed model families", "required", "missing", configError, "fix the configuration error named in detail, then run project_doctor again");
   } else if (policy.allowed_families === null) {
@@ -380,7 +439,7 @@ export async function runDoctor(options = {}) {
       "required",
       "missing",
       projectFileExists ? `allowed_families is not set in ${projectFile}` : `${projectFile} does not exist`,
-      `add "allowed_families": ${suggestion} to ${projectFile}`,
+      askFamilies,
     );
   } else if (policy.allowed_families.length === 0) {
     checks["model-policy"] = check(
@@ -389,7 +448,7 @@ export async function runDoctor(options = {}) {
       "required",
       "missing",
       `allowed_families in ${projectFile} is empty, so no profile can be used`,
-      `list the families reviewers may use, e.g. "allowed_families": ${suggestion} in ${projectFile}`,
+      askFamilies,
     );
   } else {
     checks["model-policy"] = check("model-policy", "Allowed model families", "required", "ok", `allowed: ${policy.allowed_families.join(", ")}`);
@@ -446,6 +505,10 @@ export async function runDoctor(options = {}) {
   }
 
   const playwrightConfig = PLAYWRIGHT_CONFIGS.map((name) => join(testDir, name)).find(isFile);
+  const candidates = !playwrightConfig && testDirValue === null ? testDirCandidates(projectDir) : [];
+  const candidateNote = candidates.length
+    ? `; folders with a Playwright config: ${candidates.map((candidate) => candidate.path).join(", ")}. Ask the user which one holds the tests and pass it as test_dir`
+    : "";
   checks["playwright-config"] = playwrightConfig
     ? check("playwright-config", "Playwright config", "recommended", "ok", `found ${playwrightConfig}`)
     : check(
@@ -454,7 +517,7 @@ export async function runDoctor(options = {}) {
       "recommended",
       "missing",
       isDirectory(testDir) ? `no playwright.config.{ts,mts,js,mjs,cjs} in ${testDir}` : `${testDir} does not exist`,
-      `add playwright.config.ts to ${testDir}, or set test_dir in ${PROJECT_OVERRIDE_NAME} to the folder that has it`,
+      `add playwright.config.ts to ${testDir}, or set test_dir in ${PROJECT_OVERRIDE_NAME} to the folder that has it${candidateNote}`,
     );
 
   const envExample = join(testDir, ".env.example");
@@ -517,9 +580,11 @@ export async function runDoctor(options = {}) {
     project_dir: projectDir,
     test_dir: testDir,
     test_dir_exists: testDirExists,
+    test_dir_candidates: candidates,
     instruction_file: instructionFile,
     instruction_files: sources.map((source) => source.path),
     run_dir: runDirectory(env),
+    connections: connectionRows(profiles, policy),
     ok: missingRequired.length === 0,
     missing_required: missingRequired,
     missing_recommended: missing("recommended"),
