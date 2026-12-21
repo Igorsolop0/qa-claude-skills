@@ -92,3 +92,30 @@ test("bundled skills are identical to the repository's skills/", { skip: !exists
     }
   }
 });
+
+test("a CLI reviewer that answers with nothing passes its stderr on, and agy stays in plan mode", async () => {
+  const { top, dir, env } = project({ policy_mode: "unrestricted" });
+  try {
+    const script = join(top, "silent-cli");
+    writeFileSync(script, `#!/usr/bin/env node
+process.stdin.resume();
+process.stdin.on("end", () => process.stderr.write("jetski: no output produced, a tool required the command permission"));
+`, { mode: 0o755 });
+    const cfgPath = join(top, "models.json");
+    writeFileSync(cfgPath, JSON.stringify({
+      replace_defaults: true,
+      profiles: {
+        silent: { family: "google", backends: [{ id: "silent-cli", transport: "cli", command: script, args: [], promptMode: "stdin" }] },
+      },
+    }));
+    await assert.rejects(
+      () => askProfile("silent", "review this", { configPath: cfgPath, env, cwd: dir }),
+      /returned empty output: jetski: no output produced, a tool required the command permission/,
+    );
+    const { CLI_PRESETS } = await import("../mcp/providers.mjs");
+    assert.deepEqual(CLI_PRESETS.antigravity.args.slice(0, 2), ["--mode", "plan"]);
+    assert.ok(CLI_PRESETS.antigravity.args.includes("--sandbox"));
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+});

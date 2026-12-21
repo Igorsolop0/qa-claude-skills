@@ -27,7 +27,7 @@ allowed-tools:
   - Bash(git rev-parse*)
 ---
 
-# QA Coordinator (v0.4.0)
+# QA Coordinator (v0.4.1)
 
 You get QA done in the repo that is already there. Use its test project, its instruction files and
 its commands. Do not invent a framework, a ledger or a gate of your own.
@@ -99,7 +99,8 @@ When the user picks a spec and a level, run the whole chain. The user does not c
   Then call `route_qa_task` with the lane and `author_profile: "claude"` (the profile that wrote
   the tests), and send the diff and the test output to the reviewer it recommends through
   `ask_model`. When it recommends none, say so in the report. The reviewer sees only the prompt: build it from `${CLAUDE_SKILL_DIR}/templates/review-brief.md`
-  and paste the requirement, the files and the real test output in full.
+  and paste the requirement, the files and the real test output in full. Never ask it to read the
+  repository or run commands: a reviewer CLI denies those tools and answers with nothing.
 - **Fix.** Fix the blocking findings, run the tests again, and report what is covered, the test
   result, and what each reviewer said.
 
@@ -108,7 +109,8 @@ When the user picks a spec and a level, run the whole chain. The user does not c
 Pick the skill from the table. After a writer finishes, still run Review and Fix, unless the user
 asked only for a plan or a triage report. For an analysis that writes nothing, such as a coverage
 list or a test plan, one read by another model with
-`${CLAUDE_SKILL_DIR}/templates/bias-brief.md` is enough.
+`${CLAUDE_SKILL_DIR}/templates/bias-brief.md` is enough. Paste into it what the reader must judge
+(the list and the excerpts of specs and tests it rests on), not paths to read.
 
 Sensitive work (money, auth, permissions, privacy, or the project's `sensitive_terms`) gets two
 reviewers of different families when `route_qa_task` finds them. When it cannot, say so and ask
