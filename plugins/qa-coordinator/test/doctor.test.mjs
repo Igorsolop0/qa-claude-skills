@@ -921,34 +921,116 @@ test("the doctor lists every profile's connection and the step that connects it"
   }
 });
 
-test("without a test_dir the doctor names the folders that hold a Playwright config", async () => {
+test("without a test_dir the doctor finds the test folder by framework config, whatever it is called", async () => {
+  const box = sandbox();
+  try {
+    box.write("AGENTS.md", "# Root rules\n");
+    box.write("checks/playwright.config.ts", "export default {};\n");
+    box.write("checks/AGENTS.md", COMPLETE_AGENTS);
+    box.write("node_modules/pkg/playwright.config.ts", "export default {};\n");
+    box.write(".cache/playwright.config.ts", "export default {};\n");
+    box.write("a/b/c/d/playwright.config.ts", "export default {};\n");
+    box.write("tests/readme.txt", "a folder name alone does not outrank a config\n");
+
+    const report = await runDoctor({ env: box.env });
+    assert.equal(report.test_dir, join(box.project, "checks"));
+    assert.equal(report.test_dir_source, "detected");
+    assert.deepEqual(report.test_dir_candidates, [
+      { path: "checks", frameworks: ["playwright"], evidence: "playwright.config.ts", instruction_file: true },
+    ]);
+    assert.deepEqual(report.frameworks, ["playwright"]);
+    assert.equal(report.instruction_file, join(box.project, "checks", "AGENTS.md"));
+    const checks = byId(report);
+    assert.equal(checks["project-profile"].status, "ok");
+    assert.equal(checks["playwright-config"].status, "ok");
+    assert.match(checks.instructions.detail, /test_dir was detected: checks \(playwright\.config\.ts\)/);
+    assert.match(checks.instructions.detail, /"test_dir"/);
+  } finally {
+    box.cleanup();
+  }
+});
+
+test("several test folders are listed and none is picked; an explicit test_dir or a root config ends the search", async () => {
   const box = sandbox();
   try {
     box.write("AGENTS.md", "# Root rules\n");
     box.write("qa/playwright.config.ts", "export default {};\n");
     box.write("qa/AGENTS.md", "# QA rules\n");
-    box.write("apps/web/e2e/playwright.config.mjs", "export default {};\n");
-    box.write("node_modules/pkg/playwright.config.ts", "export default {};\n");
-    box.write(".cache/playwright.config.ts", "export default {};\n");
-    box.write("a/b/c/d/playwright.config.ts", "export default {};\n");
+    box.write("apps/web/e2e/cypress.config.mjs", "export default {};\n");
+    box.write("legacy/wdio.conf.js", "exports.config = {};\n");
 
     const report = await runDoctor({ env: box.env });
+    assert.equal(report.test_dir, box.project);
+    assert.equal(report.test_dir_source, "project-root");
     assert.deepEqual(report.test_dir_candidates, [
-      { path: "apps/web/e2e", instruction_file: false },
-      { path: "qa", instruction_file: true },
+      { path: "apps/web/e2e", frameworks: ["cypress"], evidence: "cypress.config.mjs", instruction_file: false },
+      { path: "legacy", frameworks: ["webdriverio"], evidence: "wdio.conf.js", instruction_file: false },
+      { path: "qa", frameworks: ["playwright"], evidence: "playwright.config.ts", instruction_file: true },
     ]);
     const fix = byId(report)["playwright-config"].fix;
-    assert.match(fix, /apps\/web\/e2e, qa/);
+    assert.match(fix, /apps\/web\/e2e \(cypress\), legacy \(webdriverio\), qa \(playwright\)/);
     assert.match(fix, /test_dir/);
 
     const chosen = await runDoctor({ env: box.env, testDir: "qa" });
+    assert.equal(chosen.test_dir_source, "argument");
     assert.deepEqual(chosen.test_dir_candidates, []);
     assert.equal(chosen.instruction_file, join(box.project, "qa", "AGENTS.md"));
 
+    box.write("qa-coordinator.project.json", { test_dir: "legacy" });
+    const fromFile = await runDoctor({ env: box.env });
+    assert.equal(fromFile.test_dir_source, "project-file");
+    assert.deepEqual(fromFile.frameworks, ["webdriverio"]);
+    const legacy = byId(fromFile)["playwright-config"];
+    assert.equal(legacy.status, "missing");
+    assert.match(legacy.detail, /found webdriverio/);
+    assert.match(legacy.fix, /qa-skills writers produce Playwright tests/);
+    rmSync(join(box.project, "qa-coordinator.project.json"));
+
     box.write("playwright.config.ts", "export default {};\n");
     const rooted = await runDoctor({ env: box.env });
+    assert.equal(rooted.test_dir, box.project);
+    assert.equal(rooted.test_dir_source, "project-root");
     assert.deepEqual(rooted.test_dir_candidates, []);
   } finally {
     box.cleanup();
+  }
+});
+
+test("with no framework config the doctor falls back to manifests, then to folder names", async () => {
+  const selenium = sandbox();
+  const named = sandbox();
+  const bare = sandbox();
+  try {
+    selenium.write("package.json", { name: "app" });
+    selenium.write("autotests/requirements.txt", "pytest==8.0\nselenium==4.21\n");
+    selenium.write("tests/unit.txt", "not looked at once a manifest names a framework\n");
+    const bySelenium = await runDoctor({ env: selenium.env });
+    assert.equal(bySelenium.test_dir_source, "detected");
+    assert.equal(bySelenium.test_dir, join(selenium.project, "autotests"));
+    assert.deepEqual(bySelenium.test_dir_candidates, [
+      { path: "autotests", frameworks: ["selenium"], evidence: "requirements.txt names selenium", instruction_file: false },
+    ]);
+    assert.deepEqual(bySelenium.frameworks, ["selenium"]);
+
+    named.write("src/index.js", "");
+    named.write("e2e/login.spec.js", "");
+    named.write("packages/api/tests/health.test.js", "");
+    const byName = await runDoctor({ env: named.env });
+    assert.equal(byName.test_dir_source, "project-root");
+    assert.deepEqual(byName.test_dir_candidates, [
+      { path: "e2e", frameworks: [], evidence: "folder name", instruction_file: false },
+      { path: "packages/api/tests", frameworks: [], evidence: "folder name", instruction_file: false },
+    ]);
+
+    bare.write("src/index.js", "");
+    const none = await runDoctor({ env: bare.env });
+    assert.equal(none.test_dir_source, "project-root");
+    assert.deepEqual(none.test_dir_candidates, []);
+    assert.deepEqual(none.frameworks, []);
+    assert.match(byId(none)["playwright-config"].detail, /no test folder was found/);
+  } finally {
+    selenium.cleanup();
+    named.cleanup();
+    bare.cleanup();
   }
 });

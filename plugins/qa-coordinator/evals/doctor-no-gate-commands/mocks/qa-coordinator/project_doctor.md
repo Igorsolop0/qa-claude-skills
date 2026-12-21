@@ -2,7 +2,11 @@
   "project_dir": ".",
   "test_dir": ".",
   "test_dir_exists": true,
+  "test_dir_source": "project-root",
   "test_dir_candidates": [],
+  "frameworks": [
+    "playwright"
+  ],
   "instruction_file": "./AGENTS.md",
   "instruction_files": [
     "./AGENTS.md",

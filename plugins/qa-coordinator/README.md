@@ -4,7 +4,7 @@ Multi-model QA coordinator plugin and zero-dependency local stdio MCP server for
 
 Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `qa-claude-skills` marketplace, for Playwright API and E2E workflows. Install both: the writer steps run the `qa-skills:*` skills, and `project_doctor` reports it when `qa-skills` is missing. Before a run starts, `project_doctor` checks that the project has stated what the run needs. Then a `qa-skills:*` skill writes the tests, models from other families review them and read them for blind spots, and a deterministic gate built from the project's own commands decides.
 
-## Features (v0.2.1)
+## Features (v0.2.2)
 
 - **Project check first:** `project_doctor` reads the project's instruction file and `qa-coordinator.project.json`. A missing required item stops the run before any model sees project code, with a fix for each item.
 - **CLI subscriptions:** reuse existing logins of the official CLIs (`codex`, `agy`, `gemini`, `claude`, `opencode`) in read-only or plan mode. No API keys or OAuth shims needed.
@@ -22,7 +22,7 @@ Built to sit on top of [`qa-skills`](../../README.md), the other plugin in the `
 
 | Tool | Purpose |
 |---|---|
-| `project_doctor` | Read-only check that the project provides what a run needs (see below). Returns `ok`, `missing_required`, `missing_recommended`, the `instruction_files` it read, the `run_dir` that `output_path` must be inside, a `fix` for each check, `connections` (per profile: connected or not, allowed by the project or not, and the step that connects it) and `test_dir_candidates` (folders with a Playwright config when no `test_dir` is set) |
+| `project_doctor` | Read-only check that the project provides what a run needs (see below). Returns `ok`, `missing_required`, `missing_recommended`, the `instruction_files` it read, the `run_dir` that `output_path` must be inside, a `fix` for each check, `connections` (per profile: connected or not, allowed by the project or not, and the step that connects it) `test_dir_source` and `test_dir_candidates` (how the test folder was chosen and what else looks like one) and `frameworks` |
 | `coordinator_status` | Safely probes local CLI binaries, auth status, Ollama model availability, and env vars (never prints secrets). Reports each profile's model family (`null` when unknown), an `auth_note` when a login probe timed out, and the call counters against `max_calls_per_run` and `max_calls_per_process` |
 | `route_qa_task` | Recommends a ready author, family-independent reviewers, and a bias reader from currently ready profiles. Lists ready profiles of unknown family under `skipped`, and explains a bias reader that shares a reviewer's family, or a missing one, in `bias_reader_note` |
 | `ask_model` | Report-only call to any configured profile (`gpt`, `gemini`, `deepseek`, `glm`, `claude`, `opencode`, `ollama`, etc.) |
@@ -38,6 +38,16 @@ The server's project root is `QA_COORDINATOR_PROJECT_DIR` when it is set, otherw
 ```bash
 QA_COORDINATOR_PROJECT_DIR=/path/to/project claude
 ```
+
+### Test folder
+
+The test project can be the repository root or any folder in it. Name it with `test_dir` in `qa-coordinator.project.json`, or let the doctor find it. Without a `test_dir` it uses the root when the root holds a framework config, and otherwise looks up to three levels down, in this order:
+
+1. a folder with a Playwright, Cypress or WebdriverIO config;
+2. a folder whose `package.json`, `requirements.txt`, `pyproject.toml`, `Pipfile`, `pom.xml`, `build.gradle` or `Gemfile` names Playwright, Cypress, Selenium or WebdriverIO;
+3. a folder called `qa`, `e2e`, `tests`, `test`, `autotests`, `automation`, `specs` or similar.
+
+One candidate is used and reported as `test_dir_source: "detected"`. With several, the doctor reads the root, lists them in `test_dir_candidates`, and the coordinator asks you. `node_modules`, build output and dot folders are skipped. The `qa-skills` writers produce Playwright tests, so for a Cypress or Selenium folder the doctor says so in the `playwright-config` check.
 
 ### Checks
 

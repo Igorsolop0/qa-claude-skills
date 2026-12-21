@@ -2,7 +2,9 @@
   "project_dir": ".",
   "test_dir": ".",
   "test_dir_exists": true,
+  "test_dir_source": "project-root",
   "test_dir_candidates": [],
+  "frameworks": [],
   "instruction_file": null,
   "instruction_files": [],
   "run_dir": ".qa-coordinator-runs",
@@ -200,7 +202,7 @@
       "title": "Playwright config",
       "severity": "recommended",
       "status": "missing",
-      "detail": "no playwright.config.{ts,mts,js,mjs,cjs} in .",
+      "detail": "no playwright.config.{ts,mts,js,mjs,cjs} in .; no test folder was found below the project root either",
       "fix": "add playwright.config.ts to ., or set test_dir in qa-coordinator.project.json to the folder that has it"
     },
     {

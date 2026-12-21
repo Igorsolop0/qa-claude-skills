@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "config_path": null,
   "config_source": "built-in-defaults",
   "project_path": "./qa-coordinator.project.json",

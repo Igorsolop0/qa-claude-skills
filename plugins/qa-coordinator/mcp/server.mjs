@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// qa-coordinator MCP server v0.2.1 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
+// qa-coordinator MCP server v0.2.2 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
 // Tools: coordinator_status, route_qa_task, ask_model, ask_gpt, ask_gemini.
 // All ask_* calls are report-only: reviewers return findings and never edit project files.
 
@@ -18,7 +18,7 @@ import {
 } from "./providers.mjs";
 import { runDoctor } from "./doctor.mjs";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
@@ -143,7 +143,7 @@ function unknownFamilyReason(name, profile) {
 const tools = [
   {
     name: "project_doctor",
-    description: "Run this first, before route_qa_task or any ask_* call. Read-only check of the project's QA setup: instruction file sections, qa-coordinator.project.json policy, Playwright config, the qa-skills plugin and ready model families; run_dir is the folder output_path must be inside. connections lists every model profile: connected or not, allowed by the project or not, and the step that connects it; show it to the user on every first call. test_dir_candidates names folders that hold a Playwright config when no test_dir is set. If ok is false, dispatch nothing and do not do the work yourself instead: show each missing_required check with its fix and offer to fix them with the user.",
+    description: "Run this first, before route_qa_task or any ask_* call. Read-only check of the project's QA setup: instruction file sections, qa-coordinator.project.json policy, Playwright config, the qa-skills plugin and ready model families; run_dir is the folder output_path must be inside. connections lists every model profile: connected or not, allowed by the project or not, and the step that connects it; show it to the user on every first call. When no test_dir is set, the doctor looks for the test project below the root (framework config, then a manifest that names a framework, then folder names): test_dir_source says how test_dir was chosen (argument, project-file, detected, project-root), test_dir_candidates lists what it found, and frameworks names what the test folder uses. If ok is false, dispatch nothing and do not do the work yourself instead: show each missing_required check with its fix and offer to fix them with the user.",
     inputSchema: {
       type: "object",
       properties: {
