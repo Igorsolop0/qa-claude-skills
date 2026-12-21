@@ -21,7 +21,7 @@
       "name": "qa-coordinator",
       "source": "./plugins/qa-coordinator",
       "description": "Multi-model QA coordinator: a skill that runs the qa-skills skills in a checked pipeline, and a zero-dependency local MCP server that routes review to CLI subscriptions and OpenAI-compatible APIs.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "category": "qa",
       "tags": ["playwright", "testing", "qa", "multi-model", "review", "mcp"]
     }

@@ -2,7 +2,7 @@
 
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   PROJECT_OVERRIDE_NAME,
   confinePath,
@@ -266,27 +266,68 @@ function qaSkillsState(env) {
 const CANDIDATE_DEPTH = 3;
 const CANDIDATE_LIMIT = 10;
 const CANDIDATE_SCAN_LIMIT = 2000;
-const SKIPPED_FOLDERS = new Set(["node_modules", "dist", "build", "coverage", "playwright-report", "test-results"]);
+const MANIFEST_READ_LIMIT = 200_000;
+const SKIPPED_FOLDERS = new Set(["node_modules", "dist", "build", "coverage", "vendor", "target", "playwright-report", "test-results"]);
+const CONFIG_EXTENSIONS = ["ts", "mts", "js", "mjs", "cjs"];
+const FRAMEWORK_CONFIGS = [
+  ["playwright", PLAYWRIGHT_CONFIGS],
+  ["cypress", [...CONFIG_EXTENSIONS.map((ext) => `cypress.config.${ext}`), "cypress.json"]],
+  ["webdriverio", CONFIG_EXTENSIONS.map((ext) => `wdio.conf.${ext}`)],
+];
+const MANIFESTS = ["package.json", "requirements.txt", "pyproject.toml", "Pipfile", "pom.xml", "build.gradle", "build.gradle.kts", "Gemfile"];
+const FRAMEWORK_MENTIONS = [
+  ["playwright", /playwright/i],
+  ["cypress", /\bcypress\b/i],
+  ["selenium", /selenium/i],
+  ["webdriverio", /webdriverio|@wdio\//i],
+];
+const TEST_FOLDER_NAMES = new Set([
+  "qa", "e2e", "tests", "test", "autotests", "automation", "specs", "e2e-tests", "ui-tests", "integration-tests", "cypress", "playwright", "selenium",
+]);
 
-// Folders below the project root that hold a Playwright config, for a project that has not set test_dir.
+function readManifest(path) {
+  try {
+    if (statSync(path).size > MANIFEST_READ_LIMIT) return "";
+  } catch {
+    return "";
+  }
+  return readText(path) ?? "";
+}
+
+// The test frameworks a folder shows: by config file first, then by what its manifests name.
+function folderFrameworks(dir, fileNames) {
+  const byConfig = FRAMEWORK_CONFIGS
+    .map(([framework, configs]) => ({ framework, file: configs.find((name) => fileNames.has(name)) }))
+    .filter((hit) => hit.file);
+  if (byConfig.length) return { tier: "config", frameworks: byConfig.map((hit) => hit.framework), evidence: byConfig[0].file };
+  for (const manifest of MANIFESTS.filter((name) => fileNames.has(name))) {
+    const text = readManifest(join(dir, manifest));
+    const named = FRAMEWORK_MENTIONS.filter(([, pattern]) => pattern.test(text)).map(([framework]) => framework);
+    if (named.length) return { tier: "manifest", frameworks: named, evidence: `${manifest} names ${named.join(", ")}` };
+  }
+  return { tier: null, frameworks: [], evidence: null };
+}
+
+function listFolder(dir) {
+  try {
+    return readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+}
+
+function fileNamesOf(entries) {
+  return new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
+}
+
+// Folders below the project root that look like the test project, for a project that has not set test_dir.
+// A framework config outranks a manifest that names a framework, which outranks a folder name.
 function testDirCandidates(projectDir) {
-  const found = [];
-  let scanned = 0;
+  const folders = [];
   const walk = (dir, depth) => {
-    if (found.length >= CANDIDATE_LIMIT || scanned >= CANDIDATE_SCAN_LIMIT) return;
-    scanned += 1;
-    let entries = [];
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    if (depth > 0 && entries.some((entry) => entry.isFile() && PLAYWRIGHT_CONFIGS.includes(entry.name))) {
-      found.push({
-        path: relative(projectDir, dir).split(sep).join("/"),
-        instruction_file: entries.some((entry) => entry.isFile() && (entry.name === "AGENTS.md" || entry.name === "CLAUDE.md")),
-      });
-    }
+    if (folders.length >= CANDIDATE_SCAN_LIMIT) return;
+    const entries = listFolder(dir);
+    if (depth > 0) folders.push({ dir, name: basename(dir), fileNames: fileNamesOf(entries) });
     if (depth >= CANDIDATE_DEPTH) return;
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       if (!entry.isDirectory() || entry.name.startsWith(".") || SKIPPED_FOLDERS.has(entry.name)) continue;
@@ -294,7 +335,34 @@ function testDirCandidates(projectDir) {
     }
   };
   walk(projectDir, 0);
-  return found;
+
+  const row = (folder, frameworks, evidence) => ({
+    path: relative(projectDir, folder.dir).split(sep).join("/"),
+    frameworks,
+    evidence,
+    instruction_file: folder.fileNames.has("AGENTS.md") || folder.fileNames.has("CLAUDE.md"),
+  });
+  const byConfig = [];
+  for (const folder of folders) {
+    const hits = FRAMEWORK_CONFIGS
+      .map(([framework, configs]) => ({ framework, file: configs.find((name) => folder.fileNames.has(name)) }))
+      .filter((hit) => hit.file);
+    if (hits.length) byConfig.push(row(folder, hits.map((hit) => hit.framework), hits[0].file));
+  }
+  if (byConfig.length) return byConfig.slice(0, CANDIDATE_LIMIT);
+
+  const byManifest = [];
+  for (const folder of folders) {
+    if (!MANIFESTS.some((name) => folder.fileNames.has(name))) continue;
+    const found = folderFrameworks(folder.dir, folder.fileNames);
+    if (found.tier === "manifest") byManifest.push(row(folder, found.frameworks, found.evidence));
+  }
+  if (byManifest.length) return byManifest.slice(0, CANDIDATE_LIMIT);
+
+  return folders
+    .filter((folder) => TEST_FOLDER_NAMES.has(folder.name.toLowerCase()))
+    .map((folder) => row(folder, [], "folder name"))
+    .slice(0, CANDIDATE_LIMIT);
 }
 
 // One row per profile: is it signed in or keyed, may the project use it, and what connects it.
@@ -343,21 +411,37 @@ export async function runDoctor(options = {}) {
   const requested = typeof options.testDir === "string" && options.testDir.trim() ? options.testDir.trim() : null;
   let testDir = projectDir;
   let testDirValue = null;
+  let testDirSource = "project-root";
   if (requested) {
     testDir = confineTestDir(requested, projectDir);
     testDirValue = requested;
+    testDirSource = "argument";
   } else {
     const fromFile = policy ? policy.test_dir : rawTestDir(projectFile, projectDir);
     if (fromFile) {
       try {
         testDir = confineTestDir(fromFile, projectDir);
         testDirValue = fromFile;
+        testDirSource = "project-file";
       } catch {
         testDir = projectDir;
       }
     }
   }
+  // Nobody named the test folder: the root is it when it holds a framework config, otherwise look below it.
+  let candidates = [];
+  let detectedNote = "";
+  if (testDirValue === null && folderFrameworks(projectDir, fileNamesOf(listFolder(projectDir))).tier !== "config") {
+    candidates = testDirCandidates(projectDir);
+    if (candidates.length === 1) {
+      const only = candidates[0];
+      testDir = confineTestDir(only.path, projectDir);
+      testDirSource = "detected";
+      detectedNote = `; test_dir was detected: ${only.path} (${only.evidence}). Set "test_dir": "${only.path}" in ${PROJECT_OVERRIDE_NAME} to keep it`;
+    }
+  }
   const testDirExists = isDirectory(testDir);
+  const frameworks = folderFrameworks(testDir, fileNamesOf(listFolder(testDir))).frameworks;
 
   let st = null;
   let statusError = configError;
@@ -393,13 +477,13 @@ export async function runDoctor(options = {}) {
   const sourceList = sources.map((source) => source.path).join(", ");
 
   checks.instructions = sources.length
-    ? check("instructions", "Instruction file", "required", "ok", `found ${sourceList}${outsideNote}${testDirNote}`)
+    ? check("instructions", "Instruction file", "required", "ok", `found ${sourceList}${outsideNote}${testDirNote}${detectedNote}`)
     : check(
       "instructions",
       "Instruction file",
       "required",
       "missing",
-      `no AGENTS.md or CLAUDE.md in ${testDir}${testDir === projectDir ? "" : ` or ${projectDir}`}${outsideNote}${testDirNote}`,
+      `no AGENTS.md or CLAUDE.md in ${testDir}${testDir === projectDir ? "" : ` or ${projectDir}`}${outsideNote}${testDirNote}${detectedNote}`,
       `run the qa-skills:pw-project-bootstrap skill, or write AGENTS.md in ${testDir} with the sections Project profile, Gate commands, Test conventions, Skills, Boundaries`,
     );
 
@@ -505,20 +589,21 @@ export async function runDoctor(options = {}) {
   }
 
   const playwrightConfig = PLAYWRIGHT_CONFIGS.map((name) => join(testDir, name)).find(isFile);
-  const candidates = !playwrightConfig && testDirValue === null ? testDirCandidates(projectDir) : [];
-  const candidateNote = candidates.length
-    ? `; folders with a Playwright config: ${candidates.map((candidate) => candidate.path).join(", ")}. Ask the user which one holds the tests and pass it as test_dir`
+  const listed = testDirSource === "project-root" ? candidates : [];
+  const candidateNote = listed.length
+    ? `; folders that look like the test project: ${listed.map((candidate) => `${candidate.path}${candidate.frameworks.length ? ` (${candidate.frameworks.join(", ")})` : ""}`).join(", ")}. Ask the user which one holds the tests and pass it as test_dir`
     : "";
+  const otherFrameworks = frameworks.filter((framework) => framework !== "playwright");
+  const nothingFound = testDirSource === "project-root" && testDirValue === null && !listed.length && !frameworks.length;
+  const playwrightDetail = !isDirectory(testDir)
+    ? `${testDir} does not exist`
+    : `no playwright.config.{ts,mts,js,mjs,cjs} in ${testDir}${otherFrameworks.length ? `; found ${otherFrameworks.join(", ")} there` : ""}${nothingFound ? "; no test folder was found below the project root either" : ""}`;
+  const playwrightFix = otherFrameworks.length
+    ? `the qa-skills writers produce Playwright tests: tell the user that ${otherFrameworks.join(", ")} tests will not be written by them, and ask whether to add Playwright in ${testDir}`
+    : `add playwright.config.ts to ${testDir}, or set test_dir in ${PROJECT_OVERRIDE_NAME} to the folder that has it${candidateNote}`;
   checks["playwright-config"] = playwrightConfig
     ? check("playwright-config", "Playwright config", "recommended", "ok", `found ${playwrightConfig}`)
-    : check(
-      "playwright-config",
-      "Playwright config",
-      "recommended",
-      "missing",
-      isDirectory(testDir) ? `no playwright.config.{ts,mts,js,mjs,cjs} in ${testDir}` : `${testDir} does not exist`,
-      `add playwright.config.ts to ${testDir}, or set test_dir in ${PROJECT_OVERRIDE_NAME} to the folder that has it${candidateNote}`,
-    );
+    : check("playwright-config", "Playwright config", "recommended", "missing", playwrightDetail, playwrightFix);
 
   const envExample = join(testDir, ".env.example");
   checks["env-example"] = isFile(envExample)
@@ -580,7 +665,9 @@ export async function runDoctor(options = {}) {
     project_dir: projectDir,
     test_dir: testDir,
     test_dir_exists: testDirExists,
+    test_dir_source: testDirSource,
     test_dir_candidates: candidates,
+    frameworks,
     instruction_file: instructionFile,
     instruction_files: sources.map((source) => source.path),
     run_dir: runDirectory(env),

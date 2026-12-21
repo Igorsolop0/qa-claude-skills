@@ -29,7 +29,7 @@ allowed-tools:
   - Bash(git hash-object*)
 ---
 
-# QA Coordinator (v0.2.1)
+# QA Coordinator (v0.2.2)
 
 You coordinate a QA run. You do not write the tests and you do not review them: a `qa-skills:*`
 skill writes, models of other families review, and you own the outcome. That means the integration
@@ -94,8 +94,8 @@ server, because only the server counts the call budget of a run.
 
 ## Step 0: doctor
 
-- **Who:** you, with the `project_doctor` tool. Pass `test_dir` when the tests live in a subfolder
-  that the project file does not name.
+- **Who:** you, with the `project_doctor` tool. Call it without arguments first; pass `test_dir`
+  only when the user names the folder or picks one of the candidates.
 - **Reads:** nothing yet; the doctor reads the project.
 - **Leaves:** nothing. The run directory does not exist yet; step 1 records the result.
 - **Stops the run:** `ok` is false; the tool returns an error; `project_dir` or `test_dir` is not the
@@ -110,11 +110,26 @@ own terminal (for example `agy login` or `codex login`), and an API key is expor
 environment Claude Code starts in. Say which profiles would add a second or third family, because
 that decides whether review is independent at all.
 
-**Check that the doctor read the right folder.** When `test_dir_candidates` is not empty, the
-project has not said where its tests live and the doctor read the project root. Show the
-candidates, ask the user which one holds the tests, and call `project_doctor` again with that
-`test_dir` before you report any missing section: a section missing from the root file may be
-present in the test folder's own instruction file.
+**Say which folder the doctor read.** A test project can be the repository root or any folder in
+it, under any name. When nobody named it, the doctor looks for it: a folder with a Playwright,
+Cypress or WebdriverIO config first, then a folder whose manifest names a test framework (this is
+how Selenium is found), then a folder with a usual name such as `qa`, `e2e` or `tests`. Read
+`test_dir_source` and act on it before you report any missing section:
+
+- `argument` or `project-file`: the folder was named. Carry on.
+- `detected`: the doctor found exactly one candidate and used it. Tell the user which folder and
+  the `evidence`, and offer to write `test_dir` to `qa-coordinator.project.json` so that it stays.
+- `project-root` with `test_dir_candidates`: several folders look like the test project and the
+  doctor read the root. Show them with their `frameworks`, ask the user which one holds the tests,
+  and call `project_doctor` again with that `test_dir`. A section missing from the root file may
+  be present in that folder's own instruction file.
+- `project-root` with no candidates: either the root is the test project, or there is none yet.
+  When `frameworks` is empty too, say that no test project was found and offer
+  `qa-skills:pw-project-bootstrap`.
+
+`frameworks` lists what the test folder uses. The `qa-skills` writers produce Playwright tests.
+When the folder uses another framework and has no Playwright config, tell the user before any
+writer runs: review of existing tests still works, new tests would be Playwright.
 
 The doctor checks that the project has told you what a run needs. Without these facts you would
 have to guess, and a guess here either sends code to a vendor the project never approved or
