@@ -5,17 +5,25 @@
     "url": "https://github.com/Igorsolop0"
   },
   "metadata": {
-    "description": "Claude Code skills by Ihor Solopii, Senior QA Engineer, for Playwright test automation and test design. One plugin holds every skill.",
+    "description": "Claude Code plugins by Ihor Solopii, Senior QA Engineer, for Playwright test automation and test design. qa-skills holds the QA skills; qa-coordinator runs them in a multi-model QA pipeline and needs qa-skills installed.",
     "version": "0.5.0"
   },
   "plugins": [
     {
       "name": "qa-skills",
       "source": "./",
-      "description": "Every skill in this repository: pw-project-bootstrap, api-contract-writer, e2e-writer, api-contract-reviewer, pw-test-review, pw-failure-triage and qa-shift-left.",
+      "description": "The QA skills: pw-project-bootstrap, api-contract-writer, e2e-writer, api-contract-reviewer, pw-test-review, pw-failure-triage and qa-shift-left.",
       "version": "0.5.0",
       "category": "qa",
       "tags": ["playwright", "testing", "qa", "typescript", "api", "e2e", "page-object", "code-review"]
+    },
+    {
+      "name": "qa-coordinator",
+      "source": "./plugins/qa-coordinator",
+      "description": "Multi-model QA coordinator: a skill that runs the qa-skills skills in a checked pipeline, and a zero-dependency local MCP server that routes review to CLI subscriptions and OpenAI-compatible APIs.",
+      "version": "0.2.0",
+      "category": "qa",
+      "tags": ["playwright", "testing", "qa", "multi-model", "review", "mcp"]
     }
   ]
 }

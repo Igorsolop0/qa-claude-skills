@@ -1,0 +1,24 @@
+{
+  "name": "qa-coordinator",
+  "version": "0.2.0",
+  "description": "Multi-model QA coordinator for Claude Code: checks that the project states what a run needs, then routes test generation, independent review, and bias checks across CLI subscriptions (Codex, Antigravity, Claude, OpenCode) and OpenAI-compatible APIs (DeepSeek, GLM, OpenRouter, xAI, Ollama) on top of the qa-skills plugin.",
+  "author": {
+    "name": "Ihor Solopii",
+    "url": "https://github.com/Igorsolop0"
+  },
+  "homepage": "https://github.com/Igorsolop0/qa-claude-skills/tree/main/plugins/qa-coordinator",
+  "repository": "https://github.com/Igorsolop0/qa-claude-skills",
+  "license": "MIT",
+  "keywords": [
+    "qa",
+    "playwright",
+    "testing",
+    "multi-model",
+    "review",
+    "mcp",
+    "codex",
+    "antigravity",
+    "deepseek",
+    "glm"
+  ]
+}

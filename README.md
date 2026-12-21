@@ -85,7 +85,7 @@ Typical order on a new project: `pw-project-bootstrap` → `api-contract-writer`
 
 ### As a Claude Code plugin (recommended)
 
-One plugin holds every skill:
+The `qa-skills` plugin holds every skill above:
 
 ```bash
 /plugin marketplace add Igorsolop0/qa-claude-skills
@@ -106,6 +106,29 @@ The same from a terminal, without opening Claude Code:
 claude plugin marketplace add Igorsolop0/qa-claude-skills
 claude plugin install qa-skills@qa-claude-skills
 ```
+
+### The second plugin: qa-coordinator
+
+The `qa-claude-skills` marketplace holds two plugins: `qa-skills` with the skills above, at
+the root of this repository, and `qa-coordinator` in
+[`plugins/qa-coordinator`](plugins/qa-coordinator).
+
+`qa-coordinator` runs these skills in a QA pipeline with more than one model. Before a run it checks
+that the test project states what the run needs: the instruction file, the gate commands, and which
+model families may see the code. Then a `qa-skills` skill writes the tests, models from other
+families review them and read them for blind spots through a local MCP server (CLI subscriptions
+such as Codex or Antigravity, or OpenAI-compatible APIs such as DeepSeek or GLM), and the project's
+own commands decide. The server is plain Node.js with no npm dependencies. Setup, the checks and
+the providers are in [`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
+
+```bash
+claude plugin marketplace add Igorsolop0/qa-claude-skills
+claude plugin install qa-skills@qa-claude-skills
+claude plugin install qa-coordinator@qa-claude-skills
+```
+
+`qa-coordinator` needs `qa-skills` for its writer steps, so install both. Its first step,
+`project_doctor`, tells you when `qa-skills` is missing.
 
 ### As project-local skills
 
@@ -131,7 +154,11 @@ prompt, a starting project copied in by `scaffold.sh`, and graders. Run them fro
 root after changing a skill:
 
 ```bash
-claude plugin eval . --scaffold --no-publish --trust-plugin --ablation none
+claude plugin eval ./evals --scaffold --no-publish --trust-plugin --ablation none
 ```
+
+The target is `./evals`, not `.`: from the root, `claude plugin eval .` also finds the cases under
+`plugins/qa-coordinator/evals/` and runs them against `qa-coordinator`. Those cases need other
+flags, listed in [`plugins/qa-coordinator/evals/README.md`](plugins/qa-coordinator/evals/README.md).
 
 Each case runs a real headless session on your account and costs about as much as one skill run.

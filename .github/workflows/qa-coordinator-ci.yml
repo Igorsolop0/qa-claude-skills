@@ -1,0 +1,31 @@
+name: qa-coordinator-ci
+
+on:
+  push:
+    paths:
+      - "plugins/qa-coordinator/**"
+      - ".github/workflows/qa-coordinator-ci.yml"
+  pull_request:
+    paths:
+      - "plugins/qa-coordinator/**"
+      - ".github/workflows/qa-coordinator-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run MCP tests with a clean PATH
+        run: |
+          NODE_BIN="$(dirname "$(command -v node)")"
+          PATH="$NODE_BIN" node --test plugins/qa-coordinator/test/*.test.mjs

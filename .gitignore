@@ -28,3 +28,9 @@ Thumbs.db
 .scratch/
 scratch.md
 evals/results/
+
+# qa-coordinator: local provider config and secrets
+plugins/qa-coordinator/models.json
+.env
+.env.*
+!.env.example
