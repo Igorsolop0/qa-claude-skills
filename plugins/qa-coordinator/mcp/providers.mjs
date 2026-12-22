@@ -1,4 +1,4 @@
-// Hybrid multi-model provider router for qa-coordinator v0.4.1 (zero external dependencies).
+// Hybrid multi-model provider router for qa-coordinator v0.4.2 (zero external dependencies).
 // Transports:
 //   1. "cli"               — invokes official local CLI binaries in a read-only / plan mode
 //   2. "openai-compatible" — standard /chat/completions HTTP adapter
