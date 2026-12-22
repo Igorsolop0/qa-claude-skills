@@ -1,4 +1,4 @@
-# Setup: qa-coordinator v0.4.1
+# Setup: qa-coordinator v0.4.2
 
 ## Prerequisites
 - Node.js 20+ (tested on Node 22 and 24; zero external npm dependencies).

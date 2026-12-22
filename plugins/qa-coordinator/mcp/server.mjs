@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// qa-coordinator MCP server v0.4.1 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
+// qa-coordinator MCP server v0.4.2 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
 // Tools: project_doctor, coordinator_status, connect_model, route_qa_task, ask_model, ask_gpt, ask_gemini.
 // All ask_* calls are report-only: reviewers return findings and never edit project files.
 
@@ -22,7 +22,7 @@ import {
 import { runDoctor } from "./doctor.mjs";
 import { connectModel } from "./connect.mjs";
 
-const VERSION = "0.4.1";
+const VERSION = "0.4.2";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
