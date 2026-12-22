@@ -21,7 +21,7 @@
       "name": "qa-coordinator",
       "source": "./plugins/qa-coordinator",
       "description": "One QA plugin: finds what the tests do not cover, writes API or E2E tests for the spec you pick with the bundled QA skills, and has a model of another vendor review them through a zero-dependency local MCP server.",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "category": "qa",
       "tags": ["playwright", "testing", "qa", "multi-model", "review", "mcp"]
     }

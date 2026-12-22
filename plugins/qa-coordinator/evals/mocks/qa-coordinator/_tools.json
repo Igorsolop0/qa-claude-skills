@@ -112,7 +112,7 @@
     },
     {
       "name": "ask_model",
-      "description": "Send a report-only prompt to any configured profile (e.g. gpt, gemini, deepseek, glm, claude, opencode, ollama) using its CLI subscription or OpenAI-compatible/Gemini API fallback chain. A CLI that reports it is signed out is skipped. Each call counts against max_calls_per_run for its run_id (advisory: the caller picks the id) and against max_calls_per_process; a failed call gives its slot back.",
+      "description": "Send a report-only prompt to any configured profile (e.g. gpt, gemini, deepseek, glm, claude, opencode, ollama) using its CLI subscription or OpenAI-compatible/Gemini API fallback chain. A CLI that reports it is signed out is skipped. Each call counts against max_calls_per_run for its run_id (advisory: the caller picks the id) and against max_calls_per_process; a failed call gives its slot back. Every call leaves a record (prompt, answer or error, timeout, duration) in the calls folder of the run directory; log_path names it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -134,7 +134,7 @@
           },
           "timeout_ms": {
             "type": "number",
-            "description": "Optional timeout in milliseconds."
+            "description": "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000."
           },
           "cwd": {
             "type": "string",
@@ -153,7 +153,7 @@
           },
           "run_id": {
             "type": "string",
-            "description": "Optional run id for call-budget scoping."
+            "description": "Optional run id: scopes the call budget and marks the call record."
           }
         },
         "required": [
@@ -178,7 +178,8 @@
             "type": "string"
           },
           "timeout_ms": {
-            "type": "number"
+            "type": "number",
+            "description": "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000."
           },
           "cwd": {
             "type": "string"
@@ -217,7 +218,8 @@
             "type": "string"
           },
           "timeout_ms": {
-            "type": "number"
+            "type": "number",
+            "description": "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000."
           },
           "cwd": {
             "type": "string"

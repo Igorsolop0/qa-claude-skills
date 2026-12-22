@@ -27,7 +27,7 @@ allowed-tools:
   - Bash(git rev-parse*)
 ---
 
-# QA Coordinator (v0.4.2)
+# QA Coordinator (v0.4.3)
 
 You get QA done in the repo that is already there. Use its test project, its instruction files and
 its commands. Do not invent a framework, a ledger or a gate of your own.
