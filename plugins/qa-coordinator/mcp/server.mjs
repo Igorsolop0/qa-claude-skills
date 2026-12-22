@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// qa-coordinator MCP server v0.4.2 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
+// qa-coordinator MCP server v0.4.3 (stdio, newline-delimited JSON-RPC 2.0, zero dependencies).
 // Tools: project_doctor, coordinator_status, connect_model, route_qa_task, ask_model, ask_gpt, ask_gemini.
 // All ask_* calls are report-only: reviewers return findings and never edit project files.
 
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PROJECT_OVERRIDE_NAME,
@@ -22,7 +23,7 @@ import {
 import { runDoctor } from "./doctor.mjs";
 import { connectModel } from "./connect.mjs";
 
-const VERSION = "0.4.2";
+const VERSION = "0.4.3";
 const SUPPORTED_PROTOCOL_VERSIONS = ["2025-06-18", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
@@ -214,7 +215,7 @@ const tools = [
   },
   {
     name: "ask_model",
-    description: "Send a report-only prompt to any configured profile (e.g. gpt, gemini, deepseek, glm, claude, opencode, ollama) using its CLI subscription or OpenAI-compatible/Gemini API fallback chain. A CLI that reports it is signed out is skipped. Each call counts against max_calls_per_run for its run_id (advisory: the caller picks the id) and against max_calls_per_process; a failed call gives its slot back.",
+    description: "Send a report-only prompt to any configured profile (e.g. gpt, gemini, deepseek, glm, claude, opencode, ollama) using its CLI subscription or OpenAI-compatible/Gemini API fallback chain. A CLI that reports it is signed out is skipped. Each call counts against max_calls_per_run for its run_id (advisory: the caller picks the id) and against max_calls_per_process; a failed call gives its slot back. Every call leaves a record (prompt, answer or error, timeout, duration) in the calls folder of the run directory; log_path names it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -222,11 +223,11 @@ const tools = [
         prompt: { type: "string", description: "Prompt text to send." },
         system: { type: "string", description: "Optional system prompt." },
         model: { type: "string", description: "Optional model ID override. A gateway backend runs it and takes its family; a fixed-family backend ignores a model of another family." },
-        timeout_ms: { type: "number", description: "Optional timeout in milliseconds." },
+        timeout_ms: { type: "number", description: "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000." },
         cwd: { type: "string", description: "Optional working directory for CLI transports; defaults to the project root." },
         images: { type: "array", items: { type: "string" }, description: "Optional png/jpg/webp paths inside the project or run directory." },
         output_path: { type: "string", description: "Optional file path inside QA_COORDINATOR_RUN_DIR (default ~/.qa-coordinator-runs)." },
-        run_id: { type: "string", description: "Optional run id for call-budget scoping." },
+        run_id: { type: "string", description: "Optional run id: scopes the call budget and marks the call record." },
       },
       required: ["profile", "prompt"],
     },
@@ -240,7 +241,7 @@ const tools = [
         prompt: { type: "string" },
         system: { type: "string" },
         model: { type: "string" },
-        timeout_ms: { type: "number" },
+        timeout_ms: { type: "number", description: "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000." },
         cwd: { type: "string" },
         images: { type: "array", items: { type: "string" } },
         output_path: { type: "string" },
@@ -258,7 +259,7 @@ const tools = [
         prompt: { type: "string" },
         system: { type: "string" },
         model: { type: "string" },
-        timeout_ms: { type: "number" },
+        timeout_ms: { type: "number", description: "Optional. Leave it out: the default is 300000 (5 minutes), and a review often takes 1 to 3 minutes. A value under 120000 is raised to 120000." },
         cwd: { type: "string" },
         images: { type: "array", items: { type: "string" } },
         output_path: { type: "string" },
@@ -268,6 +269,30 @@ const tools = [
     },
   },
 ];
+
+const DEFAULT_TIMEOUT_MS = 300_000;
+const MIN_TIMEOUT_MS = 120_000;
+
+// A caller's short timeout_ms cuts off a review that is still being written, so it is raised to the
+// floor. A shorter default set by the user in models.json is their choice and lowers the floor.
+export function askTimeoutMs(requested, limits) {
+  const configured = Number(limits?.timeout_seconds) * 1000;
+  const fallback = configured > 0 ? configured : DEFAULT_TIMEOUT_MS;
+  if (!Number.isFinite(requested) || requested <= 0) return fallback;
+  return Math.max(requested, Math.min(MIN_TIMEOUT_MS, fallback));
+}
+
+// One file per call, so parallel calls never share one. The record holds the whole prompt and
+// answer, so only the user can read it. A record that cannot be written never costs the answer.
+function saveCallRecord(record) {
+  const stamp = record.started_at.replace(/[:.]/g, "-");
+  const target = join(runDirectory(process.env), "calls", `${stamp}-${randomUUID().slice(0, 8)}.json`);
+  try {
+    return { log_path: writeRunOutput(target, JSON.stringify(record, null, 2), process.env, { mode: 0o600 }) };
+  } catch (err) {
+    return { log_path: null, log_error: err?.message ?? String(err) };
+  }
+}
 
 function saveOutput(outputPath, text) {
   return writeRunOutput(outputPath, text, process.env);
@@ -284,7 +309,8 @@ async function handleAsk(profile, args) {
     ? resolveRunOutputPath(args.output_path, process.env)
     : null;
   // Checked here as well as in askProfile, so that a refused call uses no budget.
-  if (!loadConfig().config.policy.allowed_families) throw new Error(consentMissing(process.env));
+  const { config } = loadConfig();
+  if (!config.policy.allowed_families) throw new Error(consentMissing(process.env));
   const runId = runKey(args);
   const { perRun, perProcess } = callLimits();
   if (processCalls >= perProcess) {
@@ -295,20 +321,46 @@ async function handleAsk(profile, args) {
   }
   processCalls += 1;
   callsByRun.set(runId, callsUsed(runId) + 1);
+  const timeoutMs = askTimeoutMs(args.timeout_ms, config.limits);
+  const startedAt = Date.now();
+  const record = (outcome) => saveCallRecord({
+    started_at: new Date(startedAt).toISOString(),
+    duration_ms: Date.now() - startedAt,
+    run_id: runId,
+    profile,
+    requested_model: args.model ?? null,
+    timeout_ms: timeoutMs,
+    output_path: outputPath,
+    ...outcome,
+    system: args.system ?? null,
+    prompt: args.prompt,
+  });
   let r;
   try {
     r = await askProfile(profile, args.prompt, {
       system: args.system,
       model: args.model,
-      timeoutMs: args.timeout_ms,
+      timeoutMs,
       cwd,
       images: args.images || [],
     });
   } catch (err) {
     processCalls -= 1;
     callsByRun.set(runId, callsUsed(runId) - 1);
+    const { log_path: logPath } = record({ ok: false, error: err?.message ?? String(err) });
+    if (logPath && err instanceof Error) err.message += ` (call record: ${logPath})`;
     throw err;
   }
+  const logged = record({
+    ok: true,
+    backend: r.backend,
+    transport: r.transport,
+    family: r.family,
+    model: r.model,
+    usage: r.usage,
+    fallback_errors: r.fallback_errors,
+    text: r.text,
+  });
   let savedTo = null;
   if (outputPath) {
     savedTo = saveOutput(outputPath, r.text);
@@ -320,7 +372,9 @@ async function handleAsk(profile, args) {
     family: r.family,
     model: r.model,
     usage: r.usage,
+    timeout_ms: timeoutMs,
     saved_to: savedTo,
+    ...logged,
     fallback_errors: r.fallback_errors,
     text: r.text,
   };

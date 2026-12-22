@@ -1,4 +1,4 @@
-// Hybrid multi-model provider router for qa-coordinator v0.4.2 (zero external dependencies).
+// Hybrid multi-model provider router for qa-coordinator v0.4.3 (zero external dependencies).
 // Transports:
 //   1. "cli"               — invokes official local CLI binaries in a read-only / plan mode
 //   2. "openai-compatible" — standard /chat/completions HTTP adapter
@@ -705,7 +705,7 @@ export function writeRunOutput(target, text, env = process.env, options = {}) {
   const first = resolveRunOutputPath(target, env);
   mkdirSync(dirname(first), { recursive: true });
   const confined = confinePath(first, [runDir], { ...OUTPUT_SCOPE, env });
-  const fd = openSync(confined, constants.O_WRONLY | constants.O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o666);
+  const fd = openSync(confined, constants.O_WRONLY | constants.O_CREAT | O_NOFOLLOW | O_NONBLOCK, options.mode ?? 0o666);
   try {
     options.afterOpen?.(confined);
     const opened = fstatSync(fd);
@@ -1452,6 +1452,30 @@ function runCliBackend(backend, { prompt, system, model, timeoutMs, cwd, env, im
   });
 }
 
+// A slow provider sends the status line first and the answer much later, so the body can still time
+// out or be cut off after a 200. Each of those is its own error, never an "empty response".
+async function readAnswer(res, id) {
+  if (!res.ok) return res.json().catch(() => null);
+  let raw;
+  try {
+    raw = await res.text();
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    throw new Error(`${id} connection was dropped before the answer was complete`);
+  }
+  if (!raw.trim()) throw new Error(`${id} answered HTTP ${res.status} with an empty body`);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`${id} answered HTTP ${res.status} with a body that is not JSON (${raw.length} characters)`);
+  }
+}
+
+function emptyResponse(id, reasonField, reason, outputTokens) {
+  const tokens = Number.isFinite(outputTokens) ? outputTokens : "unknown";
+  return new Error(`${id} returned empty response (${reasonField} "${reason ?? "none"}", ${tokens} output tokens)`);
+}
+
 async function runOpenAiCompatibleBackend(backend, { prompt, system, model, images, maxOut, timeoutMs, env, cwd }) {
   const baseUrl = resolveBaseUrl(backend, env);
   if (!baseUrl) throw new Error(`backend "${backend.id}" has no base_url`);
@@ -1497,7 +1521,7 @@ async function runOpenAiCompatibleBackend(backend, { prompt, system, model, imag
       body: JSON.stringify(payload),
       signal: ctl.signal,
     });
-    const body = await res.json().catch(() => null);
+    const body = await readAnswer(res, backend.id);
     if (!res.ok) {
       const authHint = [401, 403].includes(res.status) ? " (check the API key)" : "";
       throw new Error(`${backend.id} returned HTTP ${res.status}${authHint}`);
@@ -1510,7 +1534,7 @@ async function runOpenAiCompatibleBackend(backend, { prompt, system, model, imag
       if (body?.choices?.[0]?.finish_reason === "length") {
         throw new Error(`${backend.id} used all ${payload[maxTokensParam] ?? "its"} output tokens before answering (finish_reason "length"; reasoning models can spend the budget on thinking); raise limits.max_output_tokens`);
       }
-      throw new Error(`${backend.id} returned empty response`);
+      throw emptyResponse(backend.id, "finish_reason", body?.choices?.[0]?.finish_reason, body?.usage?.completion_tokens);
     }
     const u = body?.usage || {};
     return {
@@ -1519,7 +1543,7 @@ async function runOpenAiCompatibleBackend(backend, { prompt, system, model, imag
       usage: { input: u.prompt_tokens, output: u.completion_tokens },
     };
   } catch (e) {
-    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${Math.round(timeoutMs / 1000)}s`);
+    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${timeoutMs / 1000}s`);
     if (e instanceof TypeError) throw new Error(`${backend.id} request failed (network)`);
     throw e;
   } finally {
@@ -1553,7 +1577,7 @@ async function runGeminiApiBackend(backend, { prompt, system, model, images, max
       body: JSON.stringify(payload),
       signal: ctl.signal,
     });
-    const body = await res.json().catch(() => null);
+    const body = await readAnswer(res, backend.id);
     if (!res.ok) {
       const authHint = [401, 403].includes(res.status) ? " (check the API key)" : "";
       throw new Error(`${backend.id} returned HTTP ${res.status}${authHint}`);
@@ -1563,7 +1587,10 @@ async function runGeminiApiBackend(backend, { prompt, system, model, images, max
       .map((p) => p.text || "")
       .join("")
       .trim();
-    if (!text) throw new Error(`${backend.id} returned empty response`);
+    if (!text) {
+      const reason = body?.promptFeedback?.blockReason || body?.candidates?.[0]?.finishReason;
+      throw emptyResponse(backend.id, "finish reason", reason, body?.usageMetadata?.candidatesTokenCount);
+    }
     const u = body?.usageMetadata || {};
     return {
       text,
@@ -1571,7 +1598,7 @@ async function runGeminiApiBackend(backend, { prompt, system, model, images, max
       usage: { input: u.promptTokenCount, output: u.candidatesTokenCount },
     };
   } catch (e) {
-    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${Math.round(timeoutMs / 1000)}s`);
+    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${timeoutMs / 1000}s`);
     if (e instanceof TypeError) throw new Error(`${backend.id} request failed (network)`);
     throw e;
   } finally {
@@ -1612,7 +1639,7 @@ async function runAnthropicApiBackend(backend, { prompt, system, model, images, 
       body: JSON.stringify(payload),
       signal: ctl.signal,
     });
-    const body = await res.json().catch(() => null);
+    const body = await readAnswer(res, backend.id);
     if (!res.ok) {
       const authHint = [401, 403].includes(res.status) ? " (check the API key)" : "";
       const kind = typeof body?.error?.type === "string" ? `: ${body.error.type}` : "";
@@ -1628,8 +1655,10 @@ async function runAnthropicApiBackend(backend, { prompt, system, model, images, 
       .join("")
       .trim();
     if (!text) {
-      const cut = body?.stop_reason === "max_tokens" ? ` (it used all ${maxOut} output tokens before answering; raise limits.max_output_tokens)` : "";
-      throw new Error(`${backend.id} returned empty response${cut}`);
+      if (body?.stop_reason === "max_tokens") {
+        throw new Error(`${backend.id} returned empty response (it used all ${maxOut} output tokens before answering; raise limits.max_output_tokens)`);
+      }
+      throw emptyResponse(backend.id, "stop_reason", body?.stop_reason, body?.usage?.output_tokens);
     }
     const u = body?.usage || {};
     return {
@@ -1638,7 +1667,7 @@ async function runAnthropicApiBackend(backend, { prompt, system, model, images, 
       usage: { input: u.input_tokens, output: u.output_tokens },
     };
   } catch (e) {
-    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${Math.round(timeoutMs / 1000)}s`);
+    if (e?.name === "AbortError") throw new Error(`${backend.id} timed out after ${timeoutMs / 1000}s`);
     if (e instanceof TypeError) throw new Error(`${backend.id} request failed (network)`);
     throw e;
   } finally {

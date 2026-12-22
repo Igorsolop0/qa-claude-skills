@@ -1,4 +1,4 @@
-# Setup: qa-coordinator v0.4.2
+# Setup: qa-coordinator v0.4.3
 
 ## Prerequisites
 - Node.js 20+ (tested on Node 22 and 24; zero external npm dependencies).
@@ -116,6 +116,10 @@ Nothing here is needed to start: the coordinator finds the test folder and the g
 - **`qa-coordinator.project.json`** in the project root (a symlink to a file outside it is refused): `allowed_families` (which model families may receive project code; the coordinator writes it from your answer, and `["*"]` means any model you connect), `sensitive_terms` (product words that trigger two reviewers), `test_dir` (the test project's subfolder), and profile enablement and model IDs. That file cannot set `command`, `args`, `authProbe`, `base_url`, or `api_key_env`.
 
 `ask_*` tools write `output_path` only inside `QA_COORDINATOR_RUN_DIR` (default `~/.qa-coordinator-runs`). A `cwd` and image paths must resolve inside the project root or that run directory, and an existing output file or image with more than one hard link is refused. Without a `cwd`, a CLI runs in the project root.
+
+Every `ask_*` call leaves one JSON record in the `calls` folder of that run directory: profile, model, timeout, duration, the full prompt, and the answer or the error. The files are readable only by you and are never deleted by the plugin; remove the folder when you no longer need them.
+
+A call waits up to `limits.timeout_seconds` (default 300). A `timeout_ms` under 120000 is raised to 120000, or to your configured default when that is shorter.
 
 ## 6. Verify readiness & run tests
 

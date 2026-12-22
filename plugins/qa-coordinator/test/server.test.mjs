@@ -454,7 +454,7 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
   try {
     const init = await mcp.rpc("initialize", { protocolVersion: "1999-01-01" });
     assert.equal(init.result.serverInfo.name, "qa-coordinator");
-    assert.equal(init.result.serverInfo.version, "0.4.2");
+    assert.equal(init.result.serverInfo.version, "0.4.3");
     assert.equal(init.result.protocolVersion, "2025-06-18");
 
     const ping = await mcp.rpc("ping");
@@ -468,7 +468,7 @@ test("MCP JSON-RPC stdio lifecycle: initialize, tools/list, coordinator_status, 
     const statusText = statusRes.result.content[0].text;
     assert.ok(!statusText.includes("secret-ds-value-must-never-leak"), "must never leak API keys");
     const statusObj = JSON.parse(statusText);
-    assert.equal(statusObj.version, "0.4.2");
+    assert.equal(statusObj.version, "0.4.3");
     assert.ok(statusObj.ready_profiles.includes("gpt"));
     assert.ok(statusObj.ready_profiles.includes("deepseek"));
     assert.ok(!statusObj.ready_profiles.includes("gemini"));
