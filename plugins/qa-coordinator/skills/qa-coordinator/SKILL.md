@@ -76,7 +76,7 @@ The MCP tools are `project_doctor`, `coordinator_status`, `connect_model`, `rout
 
 ## Main flow: coverage gap, pick a spec, write and review
 
-Use it when the user asks what is not covered, or names a spec to cover.
+Use it when the user asks what is not covered, names a spec to cover, or names no spec.
 
 ### 1. Gap analysis
 

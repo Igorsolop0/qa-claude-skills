@@ -119,3 +119,11 @@ process.stdin.on("end", () => process.stderr.write("jetski: no output produced, 
     rmSync(top, { recursive: true, force: true });
   }
 });
+
+test("no command shares its name with a skill, which would keep SKILL.md from loading", () => {
+  const plugin = fileURLToPath(new URL("..", import.meta.url));
+  const commands = join(plugin, "commands");
+  const names = existsSync(commands) ? readdirSync(commands).map((file) => file.replace(/\.md$/, "")) : [];
+  const skills = readdirSync(join(plugin, "skills"));
+  assert.deepEqual(names.filter((name) => skills.includes(name)), []);
+});
