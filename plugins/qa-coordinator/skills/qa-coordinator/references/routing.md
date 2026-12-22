@@ -1,4 +1,4 @@
-# Model routing for QA lanes (v0.4.0)
+# Model routing for QA lanes (v0.4.1)
 
 `qa-coordinator` separates **who writes** from **who reviews** and **who reads for blind spots**.
 The MCP server's `route_qa_task` picks ready profiles by model family, from what

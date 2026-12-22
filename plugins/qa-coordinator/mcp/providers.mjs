@@ -1,4 +1,4 @@
-// Hybrid multi-model provider router for qa-coordinator v0.4.0 (zero external dependencies).
+// Hybrid multi-model provider router for qa-coordinator v0.4.1 (zero external dependencies).
 // Transports:
 //   1. "cli"               — invokes official local CLI binaries in a read-only / plan mode
 //   2. "openai-compatible" — standard /chat/completions HTTP adapter
@@ -95,7 +95,10 @@ export const CLI_PRESETS = {
   },
   antigravity: {
     command: "agy",
-    // No -p: when stdin is not a TTY, agy reads the prompt from stdin.
+    // No -p: when stdin is not a TTY, agy reads the prompt from stdin. Keep --mode plan although agy
+    // warns it "has no effect while slash command expansion is disabled": without it headless agy runs
+    // shell commands and writes files; with it every such tool is denied (checked with agy 1.6.1), so
+    // the reviewer answers only from the prompt.
     args: ["--mode", "plan", "--sandbox", "--disable-slash-commands", "--output-format", "text"],
     modelFlag: "--model",
     promptMode: "stdin",
@@ -1431,7 +1434,8 @@ function runCliBackend(backend, { prompt, system, model, timeoutMs, cwd, env, im
       }
       const text = stdout.trim();
       if (!text) {
-        return settle(rejectPromise, new Error(`CLI "${backend.command}" returned empty output`));
+        const snippet = redactSecrets(stderr.trim(), env).slice(0, 400);
+        return settle(rejectPromise, new Error(`CLI "${backend.command}" returned empty output${snippet ? `: ${snippet}` : ""}`));
       }
       settle(resolvePromise, {
         text,
