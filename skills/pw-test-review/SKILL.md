@@ -32,11 +32,11 @@ If the user shares a whole directory, scan all `.spec.ts` / `.test.ts` files; ot
 
 ## Workflow
 
-1. **Read the test code.** For each file the user supplies, open it and look at the actual contents. Don't review off vibes.
+1. **Read the test code.** Open every file the user supplies and read it in full before you write a finding.
 2. **Walk the anti-pattern catalog.** Read `references/anti-patterns.md` and check each item against the code. The catalog is organized by priority. Work top-down, capture line numbers and code snippets as you go.
 3. **Context-aware bumps.** If the user mentions money / iGaming / fintech / KYC / balances, raise the priority of `toContainText` and unchecked `response.status()` findings by one level. They cause silent bugs in those domains.
 4. **Write the report.** Use the structure in `references/output-template.md`. Skip empty sections. Cite line numbers. One sentence per "why". Explain mechanism, not policy.
-5. **Don't fabricate.** If a category has no findings, omit it. Better three sharp findings than ten wobbly ones. Always include a "What's good" section. It tells the author what to keep.
+5. **Don't fabricate.** If a category has no findings, omit it. Report only findings you can prove from the code. Always include a "What's good" section. It tells the author what to keep.
 6. **Mutation check.** Run § Mutation check only when the user asks for it or for a full review: it runs live tests, which may create real accounts or data on the environment. Otherwise end the report with one line that offers it and names those side effects. Static review says a test *looks* right; a mutation proves it can fail.
 
 If the test folder has an `AGENTS.md` project profile (or a `CLAUDE.md` that imports it), read it first: the run command, the test id convention, the env that turns reporting off, the fixtures that create data or set auth, and whether the project uses the default structure (then walk § Project structure of the catalog) come from there.
@@ -49,15 +49,15 @@ these rules (cite them as findings only when they cause a real failure mode):
 - **Always apply the money-domain priority bumps** from `references/anti-patterns.md`: balances,
   bonuses, and deposits are in scope even if the user doesn't say so.
 - **Mock-stack leaks.** A switch that turns on the project's mock or stub backend (a query
-  parameter, a mock-server header, an env flag) in a suite that reports as "live" → High: the run
-  silently tests mock data while reporting live.
+  parameter, a mock-server header, an env flag) in a suite that reports as "live" is High: the run
+  tests mock data and reports it as live.
 - **Session/project routing.** Authenticated-only assertions in a file that the config routes to a
-  guest/unauthenticated project → High: it runs without the session and fails or, worse, passes
-  against guest chrome.
+  guest/unauthenticated project are High: the test runs without the session and fails, or passes
+  against the guest view, which is worse.
 - **Traceability.** A multi-step case without `test.step`, or a missing/invented test-management
-  `@T` id → Medium: the reporter can't show the failing step or match the case.
+  `@T` id, is Medium: the reporter can't show the failing step or match the case.
 - **Live accounts.** Registering a new real account in a spec when a shared setup session would do
-  → Medium: each run creates real backend accounts.
+  is Medium: each run creates real backend accounts.
 - **Perpetual-network apps.** Apps with long-lived connections (analytics, websockets) never reach
   `networkidle`; prefer `waitUntil: "domcontentloaded"` plus a wait on the element under test.
 
@@ -68,17 +68,17 @@ A test that cannot fail proves nothing. Break the test on purpose and confirm it
 **Safety rules**
 
 - Dev or test environments only, never prod. Never mutate product code, env files, config, or fixtures that create data or set auth (storage state, account fixtures, data builders).
-- Mutate the assertion that carries the intent wherever it lives. When it sits in a Page Object or helper, mutate that one line and run only the one spec under review. Name the helper in the report: the same edit would also break every other spec that imports it.
+- Mutate the assertion that checks what the test is for, in whichever file it is. When it is in a Page Object or helper, mutate that one line and run only the one spec under review. Name the helper in the report: the same edit would also break every other spec that imports it.
 - One mutation at a time. Usually one per independent assertion or step, **at most 4 per test**, riskiest first. Stop at 4 even when more candidates exist, and name the ones you left out.
 - Never `git checkout`, `restore`, `stash`, or `reset` to revert: the tree often holds uncommitted work, sometimes another agent's. Use `scripts/mutate.ts` (below). It restores the original bytes and prints `RESTORED`. On `RESTORE-FAILED`, stop.
 - Preconditions: the project exists (`<run command> <spec> --list --project=<project>`) and the baseline run is green. If the baseline is red, run it once more. If it is red twice, record the first failing line and skip that test.
-- Live side effects: runs against a live environment may register real accounts or leave real data. Budget per test: 1 baseline plus the mutations, `--retries=0`, no whole-file runs, no re-runs for curiosity.
+- Live side effects: runs against a live environment may register real accounts or leave real data. Budget per test: 1 baseline plus the mutations, `--retries=0`, no whole-file runs, no other re-runs.
 
 **What to mutate**
 
 Prefer changing the input or the observable behaviour over rewriting the expected value. Changing `toEqual([])` to `toHaveLength(1)` always fails and only proves the line runs.
 
-- Remove the assertion (`--new ''` on the `await expect…` call). If the test still passes, the assertion carries no weight. This is the strongest probe for guard and precondition checks.
+- Remove the assertion (`--new ''` on the `await expect…` call). If the test still passes, the assertion checks nothing. This is the most useful mutation for guard and precondition checks.
 - API: invalid payload, wrong id or token, wrong tenant, a flipped flag. Then the expected status, code, or field.
 - UI: negated state (`"signed-in"` → `"guest"`), wrong URL or query parameter, a regex that cannot match, a wrong expected text, a wrong locator or test id. Use `toBeVisible` → `toBeHidden` only when an earlier assertion in the same test already proved the element is on screen: on a page that renders late, `toBeHidden` passes before the element appears and the mutation proves nothing.
 - When the spec has no assertions of its own (everything is delegated to a helper), mutate the helper's assertions. Also mutate one spec-level input, such as the case slug or data id behind the title. If that input mutation survives, the test name is not tied to what the test checks.
@@ -129,8 +129,8 @@ This is a **behavioral** review. Don't nitpick formatting, variable naming, semi
 
 ## References
 
-- `references/anti-patterns.md`: full catalog of patterns to flag, grouped Critical → Low, with mechanism and fix for each.
+- `references/anti-patterns.md`: full catalog of patterns to flag, grouped from Critical to Low, with mechanism and fix for each.
 - `references/output-template.md`: exact output structure.
 - `scripts/mutate.ts`: the single-line mutation runner for § Mutation check.
 
-Open both at the start of every review.
+Open the two Markdown files at the start of every review.

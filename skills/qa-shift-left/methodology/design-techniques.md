@@ -1,7 +1,7 @@
 # Test Design Techniques
 
-Layer 3 of the Burger method. Pick the techniques that fit the feature shape and say what slice each
-one cuts. A technique named without its concrete slice is decoration. Delete it.
+Layer 3 of the Burger method. Pick the techniques that fit the feature shape and say what each
+one covers. Delete a technique you cannot tie to a concrete input, state or path.
 
 ## Specification-based (black box)
 
@@ -21,7 +21,7 @@ Test the edges of each partition: the limit itself, one step below, one step abo
 - Use when: ranges, limits, timers, counters, page sizes, string lengths, expiry.
 - Example: password `5 / 6 / 20 / 21` characters against a rule of 6–20;
   coupon countdown at `T-1s`, `T`, `T+1s`; slider with `0 / 1 / max` cards.
-- Pitfall: testing only the middle of a range proves nearly nothing; the defect lives at the edge.
+- Pitfall: testing only the middle of a range. Range defects are usually at the edges.
 
 ### Decision table
 
@@ -42,7 +42,7 @@ Model states and the events that move between them; test valid transitions, then
 
 ### Pairwise / combinatorial
 
-When the full matrix explodes (viewport × locale × variant × profile), cover all pairs instead of all
+When the full matrix is too large (viewport × locale × variant × profile), cover all pairs instead of all
 combinations.
 
 - Use when: three or more independent dimensions with several values each.

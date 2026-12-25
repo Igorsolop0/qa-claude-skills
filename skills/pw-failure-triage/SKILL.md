@@ -14,9 +14,9 @@ description: |
 # pw-failure-triage
 
 Turn a red run into a short verdict table and, where the test is at fault, a verified fix. The QA
-engineer reads the table, approves the fixes and files the bugs; this skill does the digging.
+engineer reads the table, approves the fixes and files the bugs; this skill collects the evidence.
 
-The design borrows from Playwright's own agents and deliberately departs from them:
+What this skill takes from Playwright's own agents, and what it leaves out:
 
 - Microsoft's `playwright-triage` skill: reproduce first; root cause, not symptom ("a guard that
   hides the failure is not a fix"); the agent writes proposals, a separate step publishes them;
@@ -94,7 +94,7 @@ one class, with the evidence that decided it:
 
 | Class | Meaning | Action |
 | --- | --- | --- |
-| `infra` | Backend or environment answered wrong regardless of the test: `5xx` without an error envelope, gateway errors, throttling, expired test data | Rerun once. Repeats → escalate with timestamps and request ids |
+| `infra` | Backend or environment answered wrong regardless of the test: `5xx` without an error envelope, gateway errors, throttling, expired test data | Rerun once. If it repeats, escalate with timestamps and request ids |
 | `test-drift` | The product changed on purpose; the test asserts the old behaviour | Heal (step 4), cite the PR |
 | `product-bug` | The product is wrong: a regression or a known open bug | Never heal. Draft an issue, or link the open one |
 | `flaky` | The test races the product (timing, ordering, shared data); a rerun passes | Heal the race (step 4) |

@@ -15,7 +15,7 @@ Answer in the user's language. Keep identifiers, commands and error strings verb
 
 ### Proposed fixes (local, uncommitted)
 
-- `tests/...spec.ts`: <what and why>. Verified: `<command>` → 3 passed.
+- `tests/...spec.ts`: <what and why>. Verified with `<command>`: 3 passed.
 
 ### Bugs
 

@@ -41,7 +41,7 @@ was green while the product was broken.
 
 - 401: the client without a token (`api`), not a wrong token, unless the description distinguishes.
 - 403 against 404 for another account's data: assert what the description says. If it is silent,
-  ask; both are defensible, and the test fixes the choice.
+  ask; both are valid, and the test then records which one the product uses.
 - Validation: one representative invalid input per endpoint, chosen for risk (a missing required
   field, or a value outside an enum). Field-by-field validation belongs to unit tests.
 

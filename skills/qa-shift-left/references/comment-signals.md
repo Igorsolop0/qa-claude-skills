@@ -1,7 +1,7 @@
 # Comment and Decision Signals
 
 Applies to every input type. Parse discussion immediately after reading the source, before AC
-extraction. Signals found here are carried forward explicitly. They shape ACs, risks, and scenarios.
+extraction. Record every signal you find: it can change ACs, risks, and scenarios.
 
 Sources of signals:
 
@@ -24,7 +24,7 @@ posts, board-field change logs. An automated comment is one with no human-author
 | Implementation constraint | "Must reuse the existing service", "no new collection" | Shapes `dependencies` and the level choice |
 | Design change | "Design updated: the flow is now Y" | Re-derive the affected ACs |
 | Dependency revealed | "Blocked on #NNN", "needs the API change first" | Add to `risks[]` as an integration dependency |
-| Root cause hypothesis (bugs) | "I think the endpoint never re-fetches after save" | Carries into `feature_framing.what_changes`; shapes the RED scenario |
+| Root cause hypothesis (bugs) | "I think the endpoint never re-fetches after save" | Goes into `feature_framing.what_changes`; decides the RED scenario |
 | Prior fix attempt (bugs) | "PR #123 was reverted because…" | Add to `risks[]` as a regression risk for that approach |
 | Reproduction constraint (bugs) | "Only on staging", "only for verified users" | Constrains the scenario conditions; note in `assumptions[]` |
 | Ambiguity resolved | Someone explains what a term means here | Update `assumptions[]` accordingly |
@@ -34,7 +34,7 @@ posts, board-field change logs. An automated comment is one with no human-author
 1. Read comments in chronological order.
 2. Skip automated entries.
 3. Classify each human comment against the table.
-4. Rank by effect: AC-changing → scope-narrowing → risk-revealing → context-enriching.
+4. Rank by effect, in this order: AC-changing, scope-narrowing, risk-revealing, context-enriching.
 5. Contradictory comments: use the most recent, and record the discrepancy in `ambiguities[]`.
 
 ## Output
@@ -50,11 +50,11 @@ posts, board-field change logs. An automated comment is one with no human-author
 ]
 ```
 
-No signals → `"decision_signals": []`.
+When there are no signals, write `"decision_signals": []`.
 
 ## Hard rules
 
-- Never silently drop a signal you read. Ignoring a scope change is exactly the failure this step prevents.
-- Comments supersede the description for ACs when they state a change. Descriptions go stale; decisions land in comments.
+- Never drop a signal you read without saying so.
+- Comments supersede the description for ACs when they state a change. People often record a decision in a comment and do not update the description.
 - Comments can narrow, clarify, or change scope. They cannot silently add new requirements. An addition must be stated as a new AC.
-- One long comment can carry several signals.
+- One long comment can contain several signals.

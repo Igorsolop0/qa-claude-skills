@@ -1,7 +1,7 @@
 # Acceptance Criterion Quality Rubric
 
 Every extracted AC is scored on five dimensions. Each is boolean. An AC that fails any dimension is
-flagged for refinement. This is static testing: the cheapest defect removal available.
+flagged for refinement. This is static testing: it finds defects before any code exists.
 
 ## Dimensions
 
@@ -35,7 +35,7 @@ Does the AC cover both the happy path and the failure or boundary, or explicitly
 
 ### 5. Independent
 
-Does the AC stand on its own, without depending on the wording of another?
+Can the AC be read on its own, without depending on the wording of another?
 
 - Pass: each AC reads as a standalone behavior.
 - Fail: "AC-2: same as AC-1 but for the registered-user profile."
@@ -54,15 +54,15 @@ Does the AC stand on its own, without depending on the wording of another?
   },
   "refinement_needed": true,
   "failed_dimensions": ["measurable"],
-  "refinement_note": "AC-1 says 'fast' — quantify it (suggested: 500 ms p95)."
+  "refinement_note": "AC-1 says 'fast'. Quantify it (suggested: 500 ms p95)."
 }
 ```
 
 ## Threshold
 
-- 0 failed dimensions → `refinement_needed: false`.
-- 1+ failed → `refinement_needed: true`, propose a Given/When/Then rewrite.
-- 2+ failed including `testable` → the whole change gets `verdict: needs_refinement`.
+- 0 failed dimensions: `refinement_needed: false`.
+- 1 or more failed: `refinement_needed: true`, and propose a Given/When/Then rewrite.
+- 2 or more failed including `testable`: the whole change gets `verdict: needs_refinement`.
 
 ## Spec scenarios note
 

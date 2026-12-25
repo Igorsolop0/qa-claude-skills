@@ -37,10 +37,10 @@ budget in [test-budget.md](test-budget.md).
 
 ## Tie-breakers
 
-- Testable at two levels → choose the lower one. Add the higher test only when the lower cannot prove
+- When a scenario is testable at two levels, choose the lower one. Add the higher test only when the lower cannot prove
   the integration.
 - One AC may legitimately need both a `unit` test (logic) and an `api` test (response shape). Produce
-  both; they cover different facets.
+  both; they check different things.
 - Default 1–3 tests per AC. More than 3 means the AC should be split.
 - A scenario that needs real payments, real user data, or a third-party sandbox is not automatically
   `e2e-live`. First ask whether a contract test against the same service proves it.
@@ -53,4 +53,4 @@ Examples:
 - "Asserts the API returns the per-profile response; UI adds nothing."
 - "Sign-up through the live auth stack. Mocks cannot prove session persistence."
 
-The field forces a deliberate choice and makes the budget challenge productive.
+The challenge phase in [test-budget.md](test-budget.md) updates this field when it demotes a scenario.

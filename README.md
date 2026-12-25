@@ -61,7 +61,7 @@ tests/                              specs only: they import from @/fixtures and 
 
 ### Universal skill, project-specific profile
 
-No skill is a silver bullet. A skill written for one product does not port to the next one: the
+A skill written for one product does not port to the next one: the
 envelope is different, the auth is different, the folders are different. So the skills here hold
 only what is true for every project (how an agent should behave, the default architecture, the
 naming, what makes a test honest), and everything particular to a product lives in **`AGENTS.md`
@@ -78,8 +78,8 @@ Every skill reads that file first, follows it where it conflicts with a default,
 lines for it at the end of a task. A structure that already exists in the project wins over the
 default in the skill. Adapting is expected; the skill files themselves stay untouched.
 
-Typical order on a new project: `pw-project-bootstrap` → `api-contract-writer` per endpoint →
-`e2e-writer` per scenario → the two reviewers before a pull request → `pw-failure-triage` on every red run.
+Typical order on a new project: `pw-project-bootstrap`, then `api-contract-writer` per endpoint,
+`e2e-writer` per scenario, the two reviewers before a pull request, and `pw-failure-triage` on every red run.
 
 ## Install
 
@@ -131,8 +131,8 @@ Run it from the test project's folder. Claude Code picks the skills up the next 
 
 ## How I build skills
 
-Short version: transcript / real workflow → extract "nuggets" → run each candidate through a
-5-point gate (Repeat-test, Tribal-knowledge, Triggers, Output, Maintenance) → only winners get a
+Short version: take a transcript or a real workflow, extract "nuggets", and run each candidate through a
+5-point gate (Repeat-test, Tribal-knowledge, Triggers, Output, Maintenance). Only the ones that pass get a
 `SKILL.md`. Failed candidates are kept as drafts, not shipped.
 
 Long version: [`docs/how-i-build-skills.md`](docs/how-i-build-skills.md).

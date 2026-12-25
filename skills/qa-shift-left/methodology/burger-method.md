@@ -61,7 +61,7 @@ Pick the types deliberately. See [testing-types.md](testing-types.md) for the th
 
 Default scope for ordinary work: functional, black box, positive and negative.
 Do not auto-expand into security, performance, or accessibility unless the change or the requester
-asks for it, but do say out loud that you excluded them.
+asks for it, but state in the plan that you excluded them.
 
 Output:
 
@@ -69,15 +69,15 @@ Output:
 Selected testing types:
 - Functional, black box: ...
 - White box (unit level): ...
-- Explicitly excluded: performance, security — reason: ...
+- Explicitly excluded: performance, security. Reason: ...
 ```
 
 ## 3. Design techniques
 
-Pick techniques that fit the shape of the feature and state what slice each one cuts.
+Pick techniques that fit the feature and state what each one covers.
 Catalogue with worked examples: [design-techniques.md](design-techniques.md).
 
-Rule: never list a technique for decoration. "Boundary value analysis" with no named boundary is noise.
+Rule: never list a technique without saying what it covers. "Boundary value analysis" needs a named boundary.
 
 ## 4. Principles and risk prioritization
 
@@ -93,7 +93,7 @@ Output:
 
 Generate scenarios only after layers 0–4 exist.
 
-Each scenario carries:
+Each scenario has:
 
 - Linked AC (or behavior) reference
 - Testing type (positive / negative / boundary / edge / exploratory)
@@ -105,7 +105,7 @@ Each scenario carries:
 - Expected evidence (assertion, response field, selector, log line)
 
 Keep the matrix focused: typically 5–15 scenarios. The range is a guide, not a cap. In-spec scenarios of a
-spec document are never merged or dropped to fit it; only scenarios you invent beyond the spec count as a smell.
+spec document are never merged or dropped to fit it; only scenarios you invent beyond the spec count as padding.
 
 ## Ambiguity rule
 
@@ -114,5 +114,3 @@ If requirements are unclear:
 1. State the ambiguity explicitly.
 2. Ask one focused question, or record an explicit assumption.
 3. Continue only on declared assumptions, or return `needs_refinement` / `blocked`.
-
-No hidden assumptions. Ever.

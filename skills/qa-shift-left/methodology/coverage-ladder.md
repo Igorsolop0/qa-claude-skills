@@ -12,23 +12,23 @@ Take one behavior: "an invalid password is rejected".
 | --- | --- | --- | --- |
 | `unit` | Does the logic pick the right outcome? | The validator returns `PASSWORD_TOO_SHORT` for 5 chars, accepts 6, accepts 20, rejects 21 | Every partition and boundary |
 | `component` | Does the UI render that outcome? | The field shows the message text and `aria-invalid`, the submit stays disabled | One representative per visual state |
-| `api` | Does the contract expose it correctly? | HTTP 400, the error body carries a machine-readable code and a trace id | One representative per class, plus negative auth cases |
-| `mocked-e2e` | Does the flow behave in the assembled app? | With a stubbed backend and profile `guest`, submitting an invalid password keeps the user on the form and surfaces the error | One per profile that differs |
+| `api` | Does the contract expose it correctly? | HTTP 400, the error body has a machine-readable code and a trace id | One representative per class, plus negative auth cases |
+| `mocked-e2e` | Does the flow behave in the assembled app? | With a stubbed backend and profile `guest`, submitting an invalid password keeps the user on the form and shows the error | One per profile that differs |
 | `e2e-live` | Does a human see it on the deployed build? | The error copy is visible next to the field, styled as an error, and the account was not created | One, and only on the critical path |
 
 The rule that follows: **an upper level takes one representative from each class already proven
 below.** If the unit test already walked eight invalid inputs, the API test takes one and the live
 test takes zero or one.
 
-## The inversion (the important half)
+## When the lower level has no coverage
 
 If the lower level has **no** coverage, do not compensate above.
 
-- Covered below → the upper level asserts only its own aspect (contract shape, human visibility).
-- Not covered below → emit a recommendation for the owner of that level, not an extra live test.
+- Covered below: the upper level asserts only its own aspect (contract shape, human visibility).
+- Not covered below: emit a recommendation for the owner of that level, not an extra live test.
 
-Compensating upward is exactly how a suite turns into an ice-cream cone: browser tests slowly take
-over validation logic because nobody wrote it as a unit test.
+Compensating above turns the suite into an ice-cream cone: browser tests end up checking validation
+logic because nobody wrote the unit test.
 
 ## Collecting existing coverage
 

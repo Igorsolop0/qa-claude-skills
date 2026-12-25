@@ -11,10 +11,10 @@ Work through this list top-down. Capture file path and line number for each find
 **Pattern:** The body is asserted, `response.status` never is.
 
 ```typescript
-// ❌ Bad — a 500 with a JSON error body still has a defined body
+// Bad: a 500 with a JSON error body still has a defined body
 expect(response.body).toBeDefined();
 
-// ✅ Fix — status first, then body
+// Fix: status first, then body
 expect(response.status, "failed to read the order").toBe(200);
 expect(response.body).toMatchSchema(OrderSchema);
 ```
@@ -32,11 +32,11 @@ object with its own result code, so a business failure can arrive as HTTP 200.
 **Pattern:** A call to such an API is checked only for HTTP 200 (or only for its payload field).
 
 ```typescript
-// ❌ Bad
+// Bad
 expect(response.status).toBe(200);
 expect(response.body?.data).toBeDefined();
 
-// ✅ Fix — use the project's envelope helper and assert the result code
+// Fix: use the project's envelope helper and assert the result code
 expect(response.status).toBe(200);
 const envelope = asEnvelope<LoginResult>(response);
 expect(envelope.code, `login failed: ${envelope.message}`).toBe("Success");
@@ -53,11 +53,11 @@ expect(envelope.code, `login failed: ${envelope.message}`).toBe("Success");
 in a spec, client, builder, or `testInfo.attach()` without redaction.
 
 ```typescript
-// ❌ Bad
+// Bad
 extraHTTPHeaders: { "x-gateway-auth": "dXNlcjpwYXNz" }
 await test.info().attach("login", { body: response.rawBody });
 
-// ✅ Fix — credentials only via fixtures from env names; redact before attaching
+// Fix: credentials only via fixtures from env names; redact before attaching
 await test.info().attach("login", { body: redact(response.rawBody), contentType: "application/json" });
 ```
 
@@ -76,7 +76,7 @@ session token or cookie reused in API code, or an admin mutation pointed at an e
 the profile does not allow it.
 
 ```typescript
-// ❌ Bad
+// Bad
 headers: { UserId: "1" }
 baseURL: "<internal-admin-host>"
 ```
@@ -94,11 +94,11 @@ is recorded, the test must not exist yet: ask who owns that access first.
 **Pattern:** `response.body as Foo` or `response.body!` in a test that never calls `toMatchSchema()`.
 
 ```typescript
-// ❌ Bad
+// Bad
 const order = response.body as Order;
 expect(order.total).toBeGreaterThan(0);
 
-// ✅ Fix
+// Fix
 expect(response.body).toMatchSchema(OrderSchema);
 ```
 
@@ -145,10 +145,10 @@ drift in auth setup, leak contexts, and tend to copy credentials into specs.
 admin entity using a worker-scoped account (`sharedUser`) or an entity created in `beforeAll`.
 
 ```typescript
-// ❌ Bad — every other test in this worker now sees a user with an applied coupon
+// Bad: every other test in this worker now sees a user with an applied coupon
 test("User can apply a coupon", async ({ api, sharedUser }) => { … });
 
-// ✅ Fix — the mutation gets its own account
+// Fix: the mutation gets its own account
 test("User can apply a coupon", async ({ api, freshUser }) => { … });
 ```
 
@@ -193,10 +193,10 @@ fields) appears in a second spec; one inline payload in one spec is fine, which 
 **Pattern:** `toContain` / `toMatch` / `toContainEqual` on an error code or message.
 
 ```typescript
-// ❌ Bad
+// Bad
 expect(asProblemDetails(response).title).toContain("coupon");
 
-// ✅ Fix
+// Fix
 expect(asProblemDetails(response).title).toBe("coupon_not_available");
 ```
 

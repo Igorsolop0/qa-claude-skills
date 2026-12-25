@@ -11,7 +11,7 @@ Evidence:
   `{"error":"Service Unavailable"}` (no error envelope). When the product has a backend-for-frontend,
   find out (and write into the profile) how it reports an upstream failure versus its own: a passed-
   through status text usually means the upstream answered that status, while the BFF's own errors
-  carry codes.
+  have codes.
 - The same endpoint answered `200` shortly before in the same run (other tests, other contexts).
 - `429` with `Retry-After`, gateway HTML instead of JSON, DNS/TLS errors, expired seeded data.
 - No commit in the deployed range touches the code path.
@@ -83,6 +83,6 @@ None of the failures came from the weekend merges.
 | Sidebar level promo | `known-issue` annotation: a label cached in `sessionStorage` survives logout | `product-bug` |
 | Welcome toast | the toast rendered and `toBeVisible` passed; `toHaveCount(1)` started 2.8 s later, after the 4 s auto-dismiss | `flaky` |
 
-Two traps in this run: a `500` on an unrelated recommendations call during the search tests was not
+Two signals in this run were misleading: a `500` on an unrelated recommendations call during the search tests was not
 the cause, and the toast's `locator-not-found` signal pointed at a product bug while the trace showed
 a race in the test.

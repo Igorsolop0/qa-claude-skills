@@ -6,7 +6,7 @@ Use this exact structure. Skip sections that have no findings.
 # PW test review: <file or PR identifier>
 
 ## Critical (must fix)
-- **Line N**: `<code snippet>` — <one-sentence mechanism explanation>
+- **Line N.** `<code snippet>`. <One sentence on the mechanism.>
   - Fix: `<one-line fix or code snippet>`
 
 ## High (strongly recommend)
@@ -19,16 +19,16 @@ Use this exact structure. Skip sections that have no findings.
 - ...
 
 ## What's good
-- 1–3 short bullets about patterns the test got right (e.g., uses `getByRole`, no `force: true`, asserts on visible state instead of network). This isn't flattery — it tells the author what to keep.
+- <1–3 short bullets on what the author should keep, for example uses `getByRole`, no `force: true`, asserts on visible state instead of network>
 
 ## Summary
-<2–3 sentence verdict — "ship after fixing Critical and Highs", or "fundamentally needs restructuring", or "looks solid, only minor polish".>
+<A verdict in 2–3 sentences, for example "ship after fixing Critical and High findings", "needs restructuring" or "only minor changes needed".>
 ```
 
 ## Behavioral notes for writing the review
 
-- **Be specific.** Cite line numbers and quote the offending code. A finding without a line number is a vague complaint.
-- **Be brief in the "why".** One sentence per finding is the target. Two if there's a non-obvious mechanism. Anything more belongs in a long-form post, not a review.
+- **Be specific.** Cite line numbers and quote the offending code. The author cannot check a finding without a line number.
+- **Be brief in the "why".** One sentence per finding is the target. Write two when the mechanism is not obvious, and never more.
 - **Don't invent problems.** If you can't honestly justify a finding by mechanism, drop it.
 - **Multiple files.** Group findings by file. Top of the report is a one-line tally: `3 Critical, 5 High, 2 Medium across 4 files.`
 

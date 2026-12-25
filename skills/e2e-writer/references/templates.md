@@ -149,8 +149,8 @@ export class RegisterPage {
 - `open()` checks the answer to the navigation. A hash-routed app (`#/register`) loads a new
   document only on the first `goto`; a later `goto` that only changes the part after `#` returns
   `null`, which is not a failure.
-- `createWorkspace` is one user intent: three fields and a button. A method that only forwards one
-  click should not exist; the spec would learn nothing from it.
+- `createWorkspace` is one user intent: three fields and a button. Do not write a method
+  that only forwards one click.
 - `expectFormError` also checks that the page did not move on: a refusal that navigates away is a
   different bug.
 
