@@ -1,8 +1,8 @@
 # Optional layers
 
-The default suite is deliberately flat: one base client, role fixtures, specs that call
-`client.send(method, path)`. That is enough for the first dozens of tests and it is what a
-person who does not write code can still read.
+The default suite is flat: one base client, role fixtures, specs that call
+`client.send(method, path)`. That is enough for the first few dozen tests, and a
+person who does not write code can read it.
 
 The layers below are for a suite that has outgrown it. Add one only when its trigger is true,
 or when the project already has it. **A layer that exists in the project wins over the default
@@ -29,7 +29,7 @@ export class TicketsClient extends BaseClient {
   }
 }
 
-// src/api/api.ts — one property per domain client; this is what a role fixture returns
+// src/api/api.ts: one property per domain client. A role fixture returns this class.
 export class Api {
   readonly tickets: TicketsClient;
 
@@ -91,8 +91,8 @@ while the product refuses the request.
   the machine code in `title`".
 - Assert both: the HTTP status, then the exact success or error code inside the envelope.
 - One helper per shape that throws when the body is not that shape
-  (`asEnvelope(response)`, `asProblemDetails(response)`), so an HTML page or an empty body fails
-  loudly instead of reading `undefined`.
+  (`asEnvelope(response)`, `asProblemDetails(response)`), so an HTML page or an empty body stops
+  the test with that error instead of reading `undefined`.
 - Assert the one success value the endpoint returns, not a list of acceptable ones.
 
 A related false pass: a host that answers **200 with an HTML page** for every path (a single-page
@@ -131,8 +131,8 @@ type Ticket = Omit<Schemas['Ticket'], 'assigneeId'> & { assigneeId: number };   
 
 ## Access rules
 
-Where the product has more than one way in (a public gateway, an internal host, an admin
-surface), the profile states which one tests may use. Never switch to another host, another
+Where the product can be reached in more than one way (a public gateway, an internal host, an
+admin API), the profile states which one tests may use. Never switch to another host, another
 auth scheme or a browser session to get past a 401 or 403: those are configuration errors, not
 flakes. Do not retry them and do not widen an assertion to accept them. Report what is missing.
 

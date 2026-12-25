@@ -51,10 +51,10 @@ No `AGENTS.md` (or `CLAUDE.md`) or no fixtures: stop and say the project needs `
 
 **A whole flow or several endpoints in one request** ("cover registration, login, creating and
 closing a ticket"): list the endpoints in the order the flow calls them and start with the first
-one the rest stand on, usually registration or login. One endpoint per round; each later one gets
+one the others depend on, usually registration or login. One endpoint per round; each later one gets
 its own round, with its starting state from a precondition fixture rather than from the calls
 before it. Tell the user why in one line: "One endpoint at a time: a red test names the endpoint
-that broke, and its fixtures are what the next endpoints stand on." A test that walks the whole
+that broke, and the next endpoints reuse its fixtures." A test that walks the whole
 flow comes last, and only when the order itself is a rule (a ticket cannot close before it is
 assigned).
 
@@ -66,7 +66,7 @@ description itself at `OPENAPI_SOURCE` (not from memory, not from a similar endp
 - parameters and request body: required fields, limits, enums;
 - every documented response: status and schema name;
 - security: is a token needed, do roles differ;
-- what the description says in words: business rules hide in `description`.
+- the text of each `description`: it often states a business rule that no other field shows.
 
 No description for this endpoint: say so and go to step 3 with the probe as the only source.
 
@@ -94,19 +94,19 @@ Budget: **three to six tests per endpoint.** Choose in this order and stop when 
    asked for, the fields sent).
 2. For an operation that writes: read the data back with a second request, as its own test. A 200
    does not prove it was stored, and a separate test shows exactly what broke.
-3. The business rules the endpoint carries, from the description or the profile (who may do it,
+3. The endpoint's business rules, from the description or the profile (who may do it,
    which moves are allowed). These are the reason the endpoint exists.
 4. Generic refusals, each asserting the exact status and error code, most likely to break first:
    no token (401), unknown id (404), invalid input (400/422). Drop from the end of this list when
    the budget is full, and say which you dropped.
 
 Do not add: one test per invalid field, the same refusal for every role, tests of the framework,
-tests of another endpoint's behaviour. Three precise tests beat fifteen similar ones: every extra
-test is one more to maintain when the API changes.
+tests of another endpoint's behaviour. Write a few precise tests, not many
+similar ones: every extra test is one more to maintain when the API changes.
 
 Show the user a table and stop:
 
-| # | Test | Why it earns its place | Tag |
+| # | Test | Why it is needed | Tag |
 |---|---|---|---|
 
 Under it: the fixtures that will prepare data, what you deliberately left out and why, findings
@@ -126,8 +126,8 @@ from the probe, and anything you could not determine. Change the list as the use
   `tag: [Tag.<domain>]`. Never `@regression` (regression is every test) and never a raw `'@…'`
   string. A domain without a tag gets one in `src/config/tags.ts` first.
 - Order inside a test: status, then schema, then values.
-- An assertion after a second request carries a message that names it, so a red run explains
-  itself: `expect(body.priority, 'GET after PATCH: priority was not stored').toBe(data.priority)`.
+- An assertion after a second request has a message that names the request, so a red run shows
+  which one failed: `expect(body.priority, 'GET after PATCH: priority was not stored').toBe(data.priority)`.
 - Type every body: `const body: Schemas['Ticket'] = await response.json()`; request bodies with
   `Body<'/tickets', 'post'>`.
 - Data: what a test needs before it starts (a project, a ticket, a registered account) comes from a

@@ -10,12 +10,12 @@ Layer 2 of the Burger method. Choose deliberately and write down what you exclud
 | Derived from | Acceptance criteria, specs, API contracts, UI states | Source code and its paths | Contract plus a look at the code |
 | Typical test home | Live and mocked E2E specs | Unit tests next to the code | API contract tests asserting a response schema, component tests against stable DOM hooks |
 | Coverage question | "Is every required behavior observable and correct?" | "Is every branch and boundary in this function exercised?" | "Does the observable contract match what the code actually produces?" |
-| Blind spot | Untested internal branches, dead code | Wrong requirement implemented perfectly | Inherits both, in smaller doses |
+| Blind spot | Untested internal branches, dead code | Wrong requirement implemented perfectly | Some of both |
 
 How to use the distinction:
 
 - **Start black box.** Requirements come first: derive scenarios from the AC before opening the code.
-  This keeps the plan honest about what the user needs.
+  The plan then follows what the user needs, not how the code works.
 - **Add white box after reading the diff or the implementation.** It answers a different question:
   which internal paths exist that the requirements never mentioned (error branches, fallbacks,
   retries, cache misses, locale fallbacks, null-object paths).
@@ -50,6 +50,6 @@ Non-functional types worth naming when the change touches them:
 
 ## Static testing
 
-Reviewing requirements, specs, and designs is testing too, and it is the cheapest defect removal
-available. The AC quality rubric ([ac-quality-rubric.md](ac-quality-rubric.md)) is exactly that:
-a static test of the requirement before any code exists.
+Reviewing requirements, specs, and designs is testing too. The AC quality rubric
+([ac-quality-rubric.md](ac-quality-rubric.md)) is a static test of the requirement: it finds defects
+before any code exists.

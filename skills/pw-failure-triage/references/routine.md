@@ -46,7 +46,7 @@ exits.
 Use the same prompt by hand at the start of the day and after a merge, or run the suite from a
 terminal and then ask the agent to "triage the run", pointing it at this skill's `SKILL.md`.
 
-## What reaches the human
+## What the QA engineer sees
 
 - A green run: one line (suite, build sha, duration).
 - A red run: the triage table. Proposed diffs stay local until approved, and issue drafts wait

@@ -18,9 +18,9 @@ rg -l "<ComponentName>" --glob '*.test.ts*' --glob '*.spec.ts'
 Read the specific function or component being fixed, not the whole file. Then read the existing tests
 around it:
 
-- What is already covered → do not duplicate it in the plan
-- What is missing near the defect → those are the gaps
-- Does a failing test already exist → reference it instead of designing a new RED case
+- What is already covered? Do not duplicate it in the plan.
+- What is missing near the defect? Those are the gaps.
+- Does a failing test already exist? If yes, reference it instead of designing a new RED case.
 
 Record in `feature_framing`:
 
@@ -34,7 +34,7 @@ Record in `feature_framing`:
 
 ## 2. AC extraction for bugs
 
-Bugs rarely carry formal ACs. Priority order:
+Bugs rarely have formal ACs. Priority order:
 
 1. An explicit acceptance-criteria section, if present.
 2. Expected vs actual behavior: expected becomes `AC-BUG-1`, actual is what the RED case reproduces.
@@ -44,7 +44,7 @@ Bugs rarely carry formal ACs. Priority order:
 ```
 id: "AC-BUG-1"
 text: "Given <repro context>, <expected behavior>"
-source: "implicit — derived from the Expected behavior section"
+source: "implicit, derived from the Expected behavior section"
 ```
 
 Apply the same quality rubric. Bugs often fail `measurable` ("it should work properly"). Propose a
@@ -64,7 +64,7 @@ Same path, correct expected outcome; priority `must`; usually 1:1 with each AC.
 
 **REGRESSION**: guards adjacent behavior that must not change.
 Same function with other inputs, other callers of the changed code, other access profiles or variants;
-priority `should`; sourced from the codebase pass, not from imagination.
+priority `should`; taken from the codebase analysis in section 1, not invented.
 
 **FIX-RISK**: guards against what a likely fix breaks. Ask how a developer would probably fix the
 defect, and what that fix does to the user's path. A fix that reloads the page, retries a request or

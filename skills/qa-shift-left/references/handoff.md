@@ -1,7 +1,7 @@
-# Handoff: where each scenario lands
+# Handoff: where each scenario goes
 
-The plan is worthless until each scenario has a home. Use the homes the project already has. Never
-create a new test location when an existing one fits.
+Give every scenario a destination. Use the locations the project already has, and never create a new
+one when an existing one fits.
 
 ## Find the project's conventions
 
@@ -30,7 +30,7 @@ directory when the input is an issue or pasted text), or print it in the reply.
 
 Follow the project's own case template when it has one. Otherwise use this minimum:
 
-- One scenario in the spec → exactly one case id (1:1). Never collapse several scenarios into one id,
+- One scenario in the spec gets exactly one case id (1:1). Never collapse several scenarios into one id,
   and never add cases the spec does not back. The number of cases follows the spec, not the 5–15
   matrix guide.
 - Ids are stable and unique to this change, for example `TC-<AREA>-<CHANGE-SLUG>-NNN`. Scenario titles
@@ -49,18 +49,17 @@ Any case that can only pass against mocks at authoring time goes into a "Deferre
 with a pickup condition (for example "real test user available" or "staging data seeded"). It keeps
 its id for the later real-data run. Mocked smoke never counts as complete coverage.
 
-**This is the bridge into the live suite.** When a deferred case is picked up with real data, the
-natural home is a live spec, if the behavior is on the critical path. Otherwise it is re-run manually
-once and stays a documented case.
+When real data for a deferred case is available, write it as a live spec if the behavior is on the
+critical path. Otherwise re-run it manually once and keep it as a documented case.
 
-## What earns a live spec
+## When to write a live spec
 
 Promote to the live suite only when all of these hold:
 
 1. The behavior is on the critical path: the flows the business cannot work without (for a web shop:
    sign-up and login, search, checkout, payment), or a backend contract the frontend cannot work
    without.
-2. It would still be worth running next month. Live specs are regression assets, not one-off proofs.
+2. It is worth running again next month, not only once.
 3. Mocks cannot prove it: a real session, real catalogue, real API gateway, or real content is required.
 4. It can run without manual setup and without polluting production data beyond a disposable test
    account.
@@ -68,7 +67,7 @@ Promote to the live suite only when all of these hold:
 If a scenario fails any of these, keep it as a mocked case. The live suite must stay small enough to
 run often; every spec added there is a recurring cost.
 
-Trace the link in both directions: the live spec title carries the case id and the
+Link both ways: the live spec title contains the case id and the
 `<test-management id>`, and the test-management case points back at the requirement it came from.
 
 ## Checklist before you finish

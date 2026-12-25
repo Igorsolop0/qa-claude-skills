@@ -1,27 +1,27 @@
 # API Contract Reviewer: Output Template
 
 Use this structure for every review report. Skip sections that have no findings.
-Always include "What's good". Never omit it.
+Always include "What's good".
 
 ---
 
 ```
 ## What's good
 
-- [Specific thing worth keeping — e.g., "All happy-path tests use toMatchSchema()"]
-- [Another good pattern — e.g., "asProblemDetails() is used for every the claim service rejection"]
-- [Up to 4 bullets — be specific, not generic]
+- [A specific pattern to keep, for example "All happy-path tests use toMatchSchema()"]
+- [Another one, for example "asProblemDetails() is used for every rejection of the claim service"]
+- [Up to 4 bullets]
 
 ## Critical
 
-### [C-number] [Short title] — `file.spec.ts:line`
+### [C-number] [Short title] in `file.spec.ts:line`
 
 **Code:**
 ```typescript
 // exact snippet from the file
 ```
 
-**Why it breaks:** [One sentence — the mechanism, not "the docs say so".]
+**Why it breaks:** [One sentence on the mechanism, not "the docs say so".]
 
 **Fix:**
 ```typescript
@@ -33,14 +33,14 @@ Always include "What's good". Never omit it.
 
 ## High
 
-### [H-number] [Short title] — `file.spec.ts:line`
+### [H-number] [Short title] in `file.spec.ts:line`
 
 **Code:**
 ```typescript
 // snippet
 ```
 
-**Why it breaks:** [One sentence — mechanism.]
+**Why it breaks:** [One sentence on the mechanism.]
 
 **Fix:**
 ```typescript
@@ -52,15 +52,15 @@ Always include "What's good". Never omit it.
 
 ## Medium
 
-### [M-number] [Short title] — `file.spec.ts:line`
+### [M-number] [Short title] in `file.spec.ts:line`
 
-[Same format — code, why, fix]
+[Same format: code, why, fix]
 
 ## Low
 
-### [L-number] [Short title] — `file.spec.ts:line`
+### [L-number] [Short title] in `file.spec.ts:line`
 
-[Same format — code, why, fix]
+[Same format: code, why, fix]
 ```
 
 ---
@@ -71,10 +71,10 @@ Always include "What's good". Never omit it.
 - **Always cite line numbers.** `order-status.spec.ts:67`, not "around line 67" or "in the claim test".
 - **One sentence per "why".** Explain the mechanism. Say what actually goes wrong at runtime.
   Never write "this is a best practice" or "the docs recommend".
-- **"What's good" is mandatory.** At least 2 bullets. Tells the author what patterns to keep.
-  Be specific: "toMatchSchema() on all 200 responses" beats "good test structure".
+- **"What's good" is mandatory.** At least 2 bullets, so the author knows what to keep.
+  Write "toMatchSchema() on all 200 responses", not "good test structure".
 - **Severity is from anti-patterns.md**: don't escalate/downgrade without a reason stated.
 - **No style findings.** Not naming, not formatting, not import order, not comment style.
   Only behavioral patterns that affect correctness, reliability, or isolation.
 - **Don't fabricate.** If a category has zero findings after checking anti-patterns.md, omit it.
-  Three verified findings beat eight guesses.
+  Report only findings you verified in the code.

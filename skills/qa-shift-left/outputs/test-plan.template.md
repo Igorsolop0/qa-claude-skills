@@ -1,6 +1,6 @@
 ## QA Test Plan: {REF}
 
-**Verdict:** {emoji} {verdict}. {one-line rationale}
+**Verdict:** {verdict}. {one-line rationale}
 **QA-owned:** api {api_n} / live {e2e_n} (limit {e2e_limit}) | **Delegated:** unit {unit_n} / component {component_n} / mocked {mock_n}
 **Coverage:** {ac_covered}/{ac_total} ACs | Budget: {within_limits}
 **Scope:** {variant name | all variants}

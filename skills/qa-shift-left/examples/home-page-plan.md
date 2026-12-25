@@ -21,11 +21,11 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 
 - Functional, black box, positive and negative.
 - White box at unit level for the block-order mapper.
-- Excluded: performance (no new upstream call), security (no new auth surface), accessibility (covered by a separate visual and a11y review).
+- Excluded: performance (no new upstream call), security (no change to auth), accessibility (covered by a separate visual and a11y review).
 
 ## Layer 3. techniques
 
-| Technique | Slice it cuts |
+| Technique | What it covers |
 | --- | --- |
 | Use case | Guest opens home and scans the page top to bottom |
 | Decision table | `profile` × `breakpoint band` → which blocks are visible (quick-action row appears on small and medium screens, not on large ones) |
@@ -58,22 +58,22 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 | `component` | `missing` | dev | Recommend a render test: row present on small, absent on large |
 | `api` | `not-applicable` | qa | No endpoint involved; composition is server-rendered from CMS content |
 | `mocked-e2e` | `missing` | dev | `TC-HOME-003/004`, one case per band with mock profiles |
-| `e2e-live` | `not-applicable` | qa | Band behavior is deterministic on mocks; a live run adds cost, not signal |
+| `e2e-live` | `not-applicable` | qa | Band behavior is deterministic on mocks; a live run costs more and proves nothing new |
 
 `dev` on the `mocked-e2e` row means the developer with their agent, per `methodology/test-budget.md`:
 they write and run the case before the PR; QA does not.
 
-Note the inversion: the missing component test is a recommendation for the developer, not a reason to
+The missing component test is a recommendation for the developer, not a reason to
 add a second browser scenario.
 
 ## Budget
 
-QA-owned: 0 `api`, 1 `e2e-live` (limit 2) → within limits.
+QA-owned: 0 `api`, 1 `e2e-live` (limit 2). Within limits.
 Delegated: 2 `unit`, 1 `component`, 2 `mocked-e2e`.
 
 Challenge phase:
 
-- S-4 and S-5 stay on mocks: per-profile composition is deterministic there, and live runs would create real accounts for no extra signal.
+- S-4 and S-5 stay on mocks: per-profile composition is deterministic there, and live runs would create real accounts and prove nothing new.
 - S-6 cannot move down: only the deployed build with live CMS content proves the page composes in production-like conditions.
 - No API scenarios: this change adds no endpoint. The page reads CMS content already covered by its own contract tests.
 
@@ -82,7 +82,7 @@ component test land."
 
 ## Handoff
 
-- Mocked cases: `TC-HOME-001`, `TC-HOME-002` → the project's test-case location (or the "Mocked cases" section of `test-plan.md`).
+- Mocked cases: `TC-HOME-001`, `TC-HOME-002` go to the project's test-case location (or the "Mocked cases" section of `test-plan.md`).
 - Deferred: both, backend mode `mock required`, pickup condition "real test user available".
 - Live suite: `TC-HOME-001` only. `TC-HOME-002` (tab order) already exists and is reused, not duplicated.
 - Not promoted to the live suite: breakpoint matrix and empty-state cases. They fail promotion question 3. Mocks prove them, and live runs would only add cost.

@@ -321,12 +321,12 @@ function check(received: unknown, schema: SchemaName | object, list: boolean) {
   };
 }
 
-/** `expect(body).toMatchSchema('Ticket')` — a schema name from the API description, or a schema object. */
+/** `expect(body).toMatchSchema('Ticket')`: a schema name from the API description, or a schema object. */
 export function toMatchSchema(received: unknown, schema: SchemaName | object) {
   return check(received, schema, false);
 }
 
-/** `expect(body).toMatchArrayOf('Ticket')` — the body is a list and every item matches. */
+/** `expect(body).toMatchArrayOf('Ticket')`: the body is a list and every item matches. */
 export function toMatchArrayOf(received: unknown, schema: SchemaName | object) {
   return check(received, schema, true);
 }

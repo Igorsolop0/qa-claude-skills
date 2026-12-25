@@ -18,7 +18,7 @@ If the environment offers a code knowledge graph (or similar symbol index), use 
 
 - `semantic_search_nodes_tool`: locate a symbol or capability by name or description
 - `query_graph_tool` with `callers_of` / `imports_of`: who depends on the change
-- `get_impact_radius_tool`: blast radius of the symbol being changed
+- `get_impact_radius_tool`: what a change to the symbol can affect
 - `query_graph_tool` with `tests_for`: existing coverage for that symbol
 
 Fall back to search only for what the graph does not cover:
@@ -35,10 +35,10 @@ config, mappers over fixtures.
 
 For each affected file, answer:
 
-- Is there a unit or component test for it? → `existing_coverage: true | false`
-- Is it imported from many places (graph `callers_of` count > 3)? → regression risk
-- Does an existing live spec in `<tests dir>` already cover the behavior? → do not duplicate it
-- Is the behavior covered by a test case from an earlier change? → reuse the id, do not invent a parallel case
+- Is there a unit or component test for it? Record `existing_coverage: true | false`.
+- Is it imported from many places (graph `callers_of` count > 3)? If yes, record a regression risk.
+- Does an existing live spec in `<tests dir>` already cover the behavior? If yes, do not duplicate it.
+- Is the behavior covered by a test case from an earlier change? If yes, reuse the id and do not invent a parallel case.
 
 ## 4. Collect existing coverage (feeds the coverage ladder)
 
@@ -76,7 +76,7 @@ path, in `risks[]`.
     "regression_risks": [
       {
         "file": "src/api/handlers/coupons.ts",
-        "risk": "Called by the coupon page and the header popover — a contract change hits both",
+        "risk": "Called by the coupon page and the header popover. A contract change affects both",
         "existing_coverage": true
       }
     ],
@@ -91,4 +91,4 @@ path, in `risks[]`.
 - Tools that compress shell output may abbreviate identifiers, so use search results to locate code and
   open the file to confirm exact names before asserting anything about them.
 - Every `existing_coverage: false` on a central file gets a matching entry in the top-level `risks[]`.
-- Nothing found → `impact_analysis: null`, not an empty object.
+- When nothing is found, write `impact_analysis: null`, not an empty object.

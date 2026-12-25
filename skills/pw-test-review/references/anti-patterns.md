@@ -17,7 +17,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 1. `waitUntil: 'networkidle'`
 
-- **Why:** many real sites have background polling (analytics, websockets, telemetry) that prevents networkidle from ever firing → timeout. Also some requests don't affect functional readiness, so waiting for them wastes time.
+- **Why:** many real sites have background polling (analytics, websockets, telemetry) that prevents networkidle from ever firing, so the navigation times out. Some requests also do not affect whether the page is usable, and waiting for them wastes time.
 - **Fix:** wait for a concrete element instead. `await expect(page.getByRole('...')).toBeVisible()` after the navigation.
 
 ### 2. Missing `await` on a Playwright async call
@@ -27,7 +27,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 3. `page.waitForTimeout(N)` with a hardcoded number
 
-- **Why:** sleeping for a fixed time is the textbook flaky pattern. Either too short (flaky on slow CI) or too long (slow suite). Playwright has built-in auto-waiting; this disables it.
+- **Why:** a fixed sleep is either too short (the test is flaky on a slow CI) or too long (the suite is slow). Playwright already waits for the state of an element, and a sleep does not use that.
 - **Fix:** wait for the actual condition: `await expect(...).toBeVisible()`, `await page.waitForLoadState('load')`, or wait for a network response with `page.waitForResponse(...)`.
 
 ### 21. `.all()` / `count()` loop with no `toHaveCount` guard
@@ -53,12 +53,12 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 5. Nested `describe` blocks
 
-- **Why:** visual indentation grows, readability drops fast, and hooks defined in outer describes apply to inner tests in non-obvious ways. The "test as living documentation" pattern they were designed for is dead in practice.
+- **Why:** hooks defined in an outer describe also run for the inner tests, so a reader has to check every level above a test to know what runs before it. Each level also adds indentation.
 - **Fix:** split into separate files. Each file is implicitly its own group.
 
 ### 6. `toContainText(...)` where exact match is intended
 
-- **Why:** substring match. `"$100"` passes `toContainText("$1")`. Especially dangerous for prices, balances, currencies, IDs. They are everywhere in iGaming and fintech.
+- **Why:** substring match. `"$100"` passes `toContainText("$1")`. This is dangerous for prices, balances, currencies and IDs, which are common in iGaming and fintech.
 - **Fix:** `toHaveText(exact)` for exact equality. Reserve `toContainText` for genuinely partial matches and add a comment why.
 
 ### 7. Unchecked `response.status()` after `page.goto()`
@@ -68,7 +68,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 8. `click({ force: true })` without justification
 
-- **Why:** `force: true` disables actionability checks (element visible, stable, attached, receiving events). It's a sledgehammer that masks real bugs: buttons that "click" in tests but users can't interact with.
+- **Why:** `force: true` disables actionability checks (element visible, stable, attached, receiving events). The test can then click a button that a user cannot click, and the bug stays hidden.
 - **Fix:** figure out why the element isn't actionable. Usually it's a covering overlay, animation, or wrong locator. If `force` truly is needed (e.g., scroll-into-view edge case), add a code comment with the reason.
 
 ### 9. `toContainText` on a plain string (not a Locator)
@@ -93,7 +93,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
   test then drives whatever element happens to be first, which is non-deterministic across
   renders. Web-first assertions like `toHaveText`/`toHaveValue` also throw strict-mode violations
   on multi-match; `toBeVisible`/`toBeAttached` instead resolve against any matching node, which
-  hides the ambiguity differently. Neither outcome is what you want.
+  also hides the ambiguity.
 - **Fix:** make the locator unique: add an accessible name, `.filter(...)`, or scope to a parent
   container. Treat a strict-mode violation as "my selector is wrong", not "add `.first()`".
 
@@ -104,7 +104,7 @@ Walk through the test code and flag the following. Categorize each finding by pr
 ### 10. Locators by raw CSS / XPath when a `getBy*` exists
 
 - **Why:** `getByRole`, `getByLabel`, `getByText`, `getByTestId` are resilient to DOM changes and reflect user intent. `page.locator('div.container > button:nth-child(2)')` breaks on refactor.
-- **Priority order:** `getByRole` → `getByLabel` → `getByPlaceholder` → `getByText` → `getByTestId` → CSS as last resort.
+- **Priority order:** `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`, `getByTestId`, and CSS as the last resort.
 - **Fix:** swap to the highest-priority one available. If only CSS works because the app lacks accessibility, flag it as accessibility-debt too.
 
 ### 11. `toBeChecked` on non-native checkboxes
@@ -126,12 +126,12 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 14. Hardcoded test data that collides on rerun
 
-- **Why:** fixed email like `newuser@test.com` works the first time, fails the second (already exists). Looks flaky, but it's deterministic and a data-cleanup problem.
+- **Why:** fixed email like `newuser@test.com` works the first time, fails the second (already exists). It looks flaky, but it fails for the same reason every time: the data from the last run is still there.
 - **Fix:** generate a unique, prefixed value per run, such as \`qa-pw-${crypto.randomUUID()}\`, so leftovers are filterable, or use a fixture that creates the user.
 
-### 15. Test creates a server/chain-side artifact but never surfaces its identifier in the report
+### 15. Test creates a server-side or on-chain record but never puts its identifier in the report
 
-- **Why:** when a spec mints a downstream artifact whose ID is only known at runtime, such as an on-chain address, a created user ID, a transaction hash, an order number, or an uploaded file URL, and that ID never lands in `testInfo.annotations` or `testInfo.attach()`, the report becomes a dead end. Whoever opens it later (CI failure triage, flake investigation, "did the test actually do what it claimed") has to dig through `console.log` output, traces, or screenshots to find the value, then paste it into the dApp/admin/DB manually. On long-running suites this is the difference between a 30-second verification and a 10-minute hunt.
+- **Why:** some IDs are known only at runtime: an on-chain address, a created user ID, a transaction hash, an order number, an uploaded file URL. When the spec does not write such an ID to `testInfo.annotations` or `testInfo.attach()`, the report does not show which record the test created. Whoever triages the run then has to search `console.log` output, traces, or screenshots for the value before they can look it up in the dApp, admin panel or database.
 - **Fix:** the moment the test learns the identifier (after the URL settles, after the API response, after the success modal), call `testInfo.annotations.push({ type: '<thing>', description: <id-or-url> })` so it renders at the top of the HTML report. Add `testInfo.attach('<thing> url', { body: url, contentType: 'text/plain' })` if you also want a copy-paste attachment. If the same value is needed in multiple specs, do it once in the fixture that produces it, not in each spec.
 
 ### 24. Brittle locator chains (extends rule 10)
@@ -148,8 +148,8 @@ Walk through the test code and flag the following. Categorize each finding by pr
   silently fails to find elements inside web components. This is common in design-system or
   widget-heavy apps, and the failure looks like a flake rather than a wrong selector.
 - **Fix:** use `getBy*` or CSS for anything that may render into shadow DOM. If you see XPath
-  used against a component that renders into shadow DOM, flag it as broken-by-design, not just
-  brittle.
+  used against a component that renders into shadow DOM, flag it as wrong, not only
+  brittle: it cannot find the element.
 
 ### 26. Expected value computed the way the app computes it
 
@@ -178,14 +178,14 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 16. `.spec.ts` vs `.test.ts` inconsistency
 
-- Cosmetic but: pick one convention across the project. The "spec" naming dates back to a defunct "tests as specification" idea.
+- Cosmetic. Pick one convention across the project.
 - Exception: the default structure uses both on purpose. `tests/**/*.spec.ts` are Playwright specs,
   `src/utils/*.test.ts` are unit tests of pure functions. Flag only a `*.test.ts` under `tests/` or a
   `*.spec.ts` under `src/`.
 
 ### 17. Comments explaining `await`
 
-- If you see `// await is needed here because async`, that's noise. Remove.
+- If you see `// await is needed here because async`, remove it.
 
 ### 18. Captured response that's never asserted on
 
@@ -193,20 +193,19 @@ Walk through the test code and flag the following. Categorize each finding by pr
 
 ### 19. Global test-data file (`testData.ts` / `fixtures.ts` / `data.ts`)
 
-- **Why:** when one file aggregates presets/users/payloads from multiple unrelated flows, every spec imports the union, every change touches the same file, and the test data becomes a god object. Renaming a single preset cascades into specs that should have nothing to do with it.
-- **Fix:** one builder file per topic (`test-data/accounts.ts`, `test-data/tickets.ts`), each owned by the domain that uses it; follow the project's own place when it has one. `tests/` holds specs only. Lift only true cross-domain atoms (durations, enums, hard ceilings) into one domain-scoped constants file, still not one mega-file.
+- **Why:** when one file aggregates presets/users/payloads from multiple unrelated flows, every spec imports the same file and every change touches it. Renaming one preset then changes specs that have nothing to do with it.
+- **Fix:** one builder file per topic (`test-data/accounts.ts`, `test-data/tickets.ts`), each owned by the domain that uses it; follow the project's own place when it has one. `tests/` holds specs only. Move only the values that several domains share (durations, enums, hard limits) into one small constants file.
 
 ### 20. Separate `locators/` folder or `*.locators.ts` file
 
-- **Why:** extracting locators away from the Page Object that owns them adds an import edge without payoff. The locator and the action that uses it now drift independently, and you can't see in one place what a page exposes. The "swap locators per environment" use case rarely materialises.
+- **Why:** extracting locators away from the Page Object that owns them adds an import and no benefit. The locator and the action that uses it can now change separately, and no single file shows what a page has.
 - **Fix:** locators are `get`-properties on the POM/Component class. If you need environment-conditional selectors, branch inside the getter, not via a parallel file tree.
 
 ### 28. Page Object method that only forwards one call
 
-- **Why:** `async clickLogin() { await this.loginButton.click(); }` adds a name and an import edge but
-  no behaviour: the spec could call the locator directly. Many of them make a POM look rich while it
-  hides nothing (the deletion test: if inlining the method loses nothing, it should not exist).
-- **Fix:** make it carry a whole user intent: the steps of one action plus the wait for its outcome
+- **Why:** `async clickLogin() { await this.loginButton.click(); }` adds a name but no behaviour.
+  Apply the deletion test: if inlining the method loses nothing, it should not exist.
+- **Fix:** make it do one whole user action: its steps plus the wait for its outcome
   (`signInAs(account)`). Do not move the click into the spec: a spec acts only through page object
   methods (#29).
 
@@ -276,6 +275,6 @@ When the user mentions any of: **money, balances, transactions, KYC, iGaming, fi
   passes the test that copies it.
 - `.all()` / `count()` loop with no `toHaveCount` guard (rule 21): a silent false pass over a
   balances / transactions / bets list keeps the suite green while the feature is broken. In these
-  domains an empty-list false pass is a Critical, not a Critical-only-in-theory.
+  domains always report an empty-list false pass as Critical.
 
 State the bump explicitly in the report so the reader knows you weighted it.

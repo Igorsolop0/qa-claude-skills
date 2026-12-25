@@ -44,7 +44,7 @@ it conflicts with a default here, and add to it at the end. Never edit this skil
 - Locators, assertions, waits, TypeScript and anti-patterns in detail:
   [references/playwright-rules.md](references/playwright-rules.md). Read it before step 6.
 
-## The structure in one screen
+## The structure
 
 ```
 src/ui/app.ts                     App: one getter per page object, created on first use
@@ -62,7 +62,7 @@ tests/e2e/<area>/<scenario>.spec.ts     specs only: they call page objects, neve
 - **A page object has no base class.** Locators first, as `get` accessors. Below them, methods
   named after what the user does (`createWorkspace(account)`), and `expect*` methods for the
   states the page can be in (`expectFormError(message)`). Not one method per click.
-- **Every public `async` method carries `@step`**: the report shows
+- **Every public `async` method has `@step`**: the report shows
   `RegisterPage: create workspace` under the spec's own step, and a failure points at the spec line
   that called it. Getters and locator methods (`row(title)`) stay plain.
 - **A page has `open()`**: it navigates, checks the answer, and waits for the element that proves
@@ -129,16 +129,16 @@ in their own visible outcome (sign up, create a project, add a ticket, comment, 
 has described a manual test case, not one browser test. One action stays one test, even when it
 crosses pages (register and land on the ticket list). Split the long flow into rungs:
 
-1. **First rung:** the first action no spec in `tests/e2e/` covers yet, usually the entry the rest
-   stand on (sign up, sign in).
+1. **First rung:** the first action no spec in `tests/e2e/` covers yet, usually the one the
+   others depend on (sign up, sign in).
 2. **Next rungs:** one action each. Its starting state comes from a fixture, not from the rungs
    before it, so each rung fails on its own action.
 3. **The whole flow, last and optional:** when the order itself is the risk, one test that walks
    the flow with the page objects the rungs built and a `test.step` per stage.
 
 This round covers the first rung: steps 4 to 9 work on its pages only. Tell the user why in one
-line: "A long test that goes red does not say where it broke; short tests build the pieces the long
-one is made of." The user decides at the stop in step 5: when they still want the whole flow now,
+line: "A long test that goes red does not say where it broke. Short tests do, and the long test can
+reuse their page objects." The user decides at the stop in step 5: when they still want the whole flow now,
 write it with a `test.step` per stage and its data from fixtures.
 
 ## Step 4. Look at the real pages
@@ -177,13 +177,13 @@ When a name repeats on the screen, scope the locator to its region first:
 `this.page.getByRole('dialog', { name: 'New ticket' }).getByLabel('Project')`.
 
 A control with no role, no label and no test id is a **finding** (it is also an accessibility
-defect). Report it in step 5; do not build a clever selector around it silently.
+defect). Report it in step 5; do not work around it with a complex selector and say nothing.
 
 ## Step 5. Propose the tests and wait
 
 Budget: **one or two browser tests per scenario.** A browser test is slow and breaks for more
-reasons than an API test, so it earns its place only for what cannot be checked below the
-screen:
+reasons than an API test, so write one only for what an API or unit test cannot
+check:
 
 1. The scenario as the user described it (for a long flow, its first rung from step 3), from the
    first click to the visible outcome.
@@ -230,7 +230,8 @@ Page objects (templates and a filled example in the reference):
 - One class per page or shared part of the screen, and **only the locators and methods these
   tests use**. No inventory of the whole page.
 - Locators are `get` accessors. A locator that depends on data is a method: `row(title: string)`.
-- Methods carry a user intent: `createWorkspace(account)` fills, submits; not `clickSubmit()`.
+- A method does one whole user action: `createWorkspace(account)` fills in the form and submits it.
+  Do not write `clickSubmit()`.
 - `expect*` methods hold the checks of a state the page can be in. A check two specs share becomes
   an `expect*` method; a one-off assertion on a page object's locator may stay in the spec.
 - `@step` on every public `async` method. Never wrap `click`, `fill` or waiting: Playwright waits

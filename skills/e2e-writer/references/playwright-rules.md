@@ -42,7 +42,7 @@ or `name`. Never layout classes, utility classes or positional CSS.
 
 ## Waiting
 
-- No `waitForTimeout`, no `waitForLoadState('networkidle')` (apps with sockets never go quiet).
+- No `waitForTimeout`, no `waitForLoadState('networkidle')` (an app with open sockets never becomes idle).
   Wait for an element, a text, a URL, a response.
 - A submit is two waits. First the request is accepted (`page.waitForResponse`, or the visible
   state after submit). Then the effect appears, which may need a reload:
@@ -91,13 +91,13 @@ await page.addInitScript((value) => {
 
 ## TypeScript in test code
 
-1. **A method carries an intent, not one call.** If deleting the method and inlining its body loses
+1. **A method does one whole user action, not one call.** If deleting the method and inlining its body loses
    nothing, it should not exist.
 2. **Helpers and fixtures take what they need and return what they made.** No helper opens its own
    context or reads env vars; the caller passes `page`, a client, the data. A fixture that creates
    data returns it and deletes it after the test.
 3. **Domain concepts get types.** A literal union for a closed set (`type Status = 'open' | 'closed'`),
-   one interface for fields that travel together (`NewAccount`), types imported from the module
+   one interface for fields that are always used together (`NewAccount`), types imported from the module
    that defines them (`Schemas['User']`), never redeclared.
 4. **A repeated `switch` becomes one map:** `Record<Status, string>` next to the type, so a missing
    member fails the type check.
@@ -111,13 +111,13 @@ await page.addInitScript((value) => {
 ## Data builders
 
 - `test-data/<topic>.ts` returns new input data each call: `newAccount()`, `newTicket(projectId)`.
-- Every generated name or email carries the `qa-pw-` prefix through `unique()`, so leftovers on a
+- Every generated name or email has the `qa-pw-` prefix through `unique()`, so leftovers on a
   shared environment can be found and filtered.
 - Values with business meaning (roles, statuses, plan tiers) stay explicit, never random.
 - When the user's data contradicts the screen (a field the form does not offer), keep the original
   as a comment and use what the screen allows; report the difference.
 
-## Anti-patterns: refactor on sight
+## Anti-patterns to fix when you see them
 
 - A `BasePage` with `click`/`fill`/`waitFor` wrappers, or an abstract test class specs extend.
 - A spec that constructs a page object (`new RegisterPage(page)`), calls `createApp`, or acts on a
@@ -129,7 +129,7 @@ await page.addInitScript((value) => {
 - Hardcoded URLs in specs or page objects instead of `webUrl()`.
 - `{ force: true }`, retries to get green, `try`/`catch` around a step, an `if` around an assertion.
 - `.first()`/`.nth()` to silence a strict-mode error instead of narrowing the locator.
-- Nested `describe` that wraps one test or only tells a story.
+- Nested `describe` that wraps one test or only adds a heading.
 - `@regression`, or a raw `'@…'` tag string.
 - A new reporter, a mock switch or a base class added without the user asking.
 

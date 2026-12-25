@@ -35,14 +35,14 @@ issue supplies scope, priority, and decisions from its comments.
 ## Epic exit message
 
 ```
-#<N> is an epic — qa-shift-left does not run on epics.
+#<N> is an epic. qa-shift-left does not run on epics.
 Epics are planning units. Run this skill on the individual features or tasks under it.
 ```
 
 ## Research exit message
 
 ```
-#<N> is research — research produces a decision, not testable behavior.
+#<N> is research. Research produces a decision, not testable behavior.
 QA scope: verify the deliverable answers the question.
 
 Objective: {objective}
