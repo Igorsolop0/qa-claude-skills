@@ -85,10 +85,10 @@ Prefer changing the input or the observable behaviour over rewriting the expecte
 
 **Run**
 
-From the folder that holds `playwright.config.ts`, one mutation per call (needs Bun):
+From the folder that holds `playwright.config.ts`, one mutation per call:
 
 ```bash
-bun <skill-dir>/scripts/mutate.ts --file <file to mutate> --line <n> \
+npx -y bun <skill-dir>/scripts/mutate.ts --file <file to mutate> --line <n> \
   --old '<exact text>' --new '<replacement>' --spec <spec> --project <project> \
   --grep '<test tag or unique title>' --out <run id> \
   --cmd 'npx playwright test' --env <REPORTER_TOKEN>= --protect <fixtures dir> --protect <config dir>

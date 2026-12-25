@@ -54,10 +54,10 @@ copy the folder aside first.
 
 ### 1. Collect the evidence
 
-From the folder that holds `playwright.config.ts` (needs Bun and `unzip`):
+From the folder that holds `playwright.config.ts` (needs `unzip`):
 
 ```bash
-bun <skill-dir>/scripts/cli.ts --report test-results/results.json \
+npx -y bun <skill-dir>/scripts/cli.ts --report test-results/results.json \
   --backend-prefix /api/ --ignore-path '^/(analytics|beacon)\b'
 ```
 

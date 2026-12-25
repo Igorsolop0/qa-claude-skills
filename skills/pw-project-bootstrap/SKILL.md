@@ -68,8 +68,6 @@ Run these checks before anything else and report them as one short list.
   (`git rev-parse --show-toplevel`). Report the repository root: it may be an unrelated parent.
 - GitHub CLI: `gh --version`, only to tell the user whether publishing the project later will work
   (`gh auth login`, `gh repo create`). Missing is not a blocker for the bootstrap.
-- Bun: `bun --version`, only for the mutation check of `pw-test-review` and the collector of
-  `pw-failure-triage`. Missing is not a blocker; name the install command for this OS.
 - Write access: `node -e "require('fs').accessSync('.', require('fs').constants.W_OK)"` in the
   target folder (no output means writable). Use `node`, not `touch` or `mkdir`: it works the same on
   every OS and needs no extra permission.
