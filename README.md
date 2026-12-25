@@ -107,28 +107,18 @@ claude plugin marketplace add Igorsolop0/qa-claude-skills
 claude plugin install qa-skills@qa-claude-skills
 ```
 
-### qa-coordinator: the skills plus a second model
+### qa-coordinator: a separate repository
 
-`qa-coordinator` in [`plugins/qa-coordinator`](plugins/qa-coordinator) bundles the same seven
-skills, so one install is enough. Ask it `/qa-coordinator what's not covered?`: it compares the
-specs with the existing API and E2E tests, lists the gaps, and after you pick a spec it writes the
-tests with the bundled skill, has them reviewed in a separate subagent and by a model of another
-vendor, fixes what blocks, and reports.
-
-The other model comes from a CLI subscription (Codex, Antigravity, Claude Code, OpenCode) or an API
-key (OpenAI, Anthropic, Gemini, DeepSeek, GLM and others). To connect one by key, say "I have an
-API key": a page opens on your computer, you paste the key there, and the model is ready without a
-restart. The first time in a project it asks once whether any connected model may read the code
-or only the vendors you name. The server is plain Node.js with no npm dependencies. Details:
-[`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
+`qa-coordinator` (the same skills plus coverage-gap analysis and review by a second model) now lives
+in [`Igorsolop0/qa-coordinator`](https://github.com/Igorsolop0/qa-coordinator). Use one plugin or the
+other: with both installed, every skill shows twice. If you installed `qa-coordinator` from this
+marketplace, move it:
 
 ```bash
-claude plugin marketplace add Igorsolop0/qa-claude-skills
-claude plugin install qa-coordinator@qa-claude-skills
+claude plugin uninstall qa-coordinator@qa-claude-skills
+claude plugin marketplace add Igorsolop0/qa-coordinator
+claude plugin install qa-coordinator@qa-coordinator-local
 ```
-
-With both plugins installed, every skill shows twice (`qa-skills:*` and `qa-coordinator:*`).
-Uninstall `qa-skills` if you use `qa-coordinator`: `claude plugin uninstall qa-skills@qa-claude-skills`.
 
 ### As project-local skills
 
@@ -156,9 +146,5 @@ root after changing a skill:
 ```bash
 claude plugin eval ./evals --scaffold --no-publish --trust-plugin --ablation none
 ```
-
-The target is `./evals`, not `.`: from the root, `claude plugin eval .` also finds the cases under
-`plugins/qa-coordinator/evals/` and runs them against `qa-coordinator`. Those cases need other
-flags, listed in [`plugins/qa-coordinator/evals/README.md`](plugins/qa-coordinator/evals/README.md).
 
 Each case runs a real headless session on your account and costs about as much as one skill run.

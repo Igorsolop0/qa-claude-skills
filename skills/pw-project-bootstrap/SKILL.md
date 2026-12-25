@@ -60,8 +60,8 @@ File templates: [references/templates.md](references/templates.md).
 
 Run these checks before anything else and report them as one short list.
 
-- Node: `node --version`. Require the current LTS or the one before it. Too old or missing: stop
-  and give the install command for this OS.
+- Node: `node --version`. Require 22.13 or newer in the 22 line, or 24 and newer (ESLint 10 needs
+  this). Too old or missing: stop and give the install command of the current LTS for this OS.
 - To read a URL (the API description, a health endpoint) use `node -e "fetch(...)"`: it reaches
   `localhost` and private hosts, which the web fetch tool does not.
 - Git: `git --version`, and whether the current folder is inside a repository
