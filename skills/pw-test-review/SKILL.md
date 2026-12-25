@@ -1,6 +1,16 @@
 ---
 name: pw-test-review
-description: Review Playwright tests (TypeScript/JavaScript) for known anti-patterns and reliability issues: networkidle abuse, missing await, nested describe, beforeAll with shared state, toContainText false positives, unchecked goto status, weak locators, force clicks, hardcoded sleeps, list-iteration false positives (`.all()`/`count()` without `toHaveCount`), positional and strict-mode locator ambiguity (`first`/`last`/`nth`), XPath-into-shadow-DOM. Use whenever a user asks to review a Playwright test file, snippet, PR diff, or code-smell-check a `.spec.ts` / `.test.ts` / `e2e` test, or asks "why is this test flaky", "is this test good", "anti-patterns in this playwright code", "code review playwright", or wants a second opinion on Playwright test quality. Trigger even if they don't explicitly say "review", any time Playwright test code is shared with intent to evaluate it.
+description: |
+  Review Playwright tests (TypeScript/JavaScript) for known anti-patterns and reliability issues:
+  networkidle abuse, missing await, nested describe, beforeAll with shared state, toContainText
+  false positives, unchecked goto status, weak locators, force clicks, hardcoded sleeps,
+  list-iteration false positives (`.all()`/`count()` without `toHaveCount`), positional and
+  strict-mode locator ambiguity (`first`/`last`/`nth`), XPath-into-shadow-DOM. Use whenever a user
+  asks to review a Playwright test file, snippet, PR diff, or code-smell-check a `.spec.ts` /
+  `.test.ts` / `e2e` test, or asks "why is this test flaky", "is this test good", "anti-patterns in
+  this playwright code", "code review playwright", or wants a second opinion on Playwright test
+  quality. Trigger even if they don't explicitly say "review", any time Playwright test code is
+  shared with intent to evaluate it.
 ---
 
 # pw-test-review
@@ -75,10 +85,10 @@ Prefer changing the input or the observable behaviour over rewriting the expecte
 
 **Run**
 
-From the folder that holds `playwright.config.ts`, one mutation per call (needs Bun):
+From the folder that holds `playwright.config.ts`, one mutation per call:
 
 ```bash
-bun <skill-dir>/scripts/mutate.ts --file <file to mutate> --line <n> \
+npx -y bun <skill-dir>/scripts/mutate.ts --file <file to mutate> --line <n> \
   --old '<exact text>' --new '<replacement>' --spec <spec> --project <project> \
   --grep '<test tag or unique title>' --out <run id> \
   --cmd 'npx playwright test' --env <REPORTER_TOKEN>= --protect <fixtures dir> --protect <config dir>

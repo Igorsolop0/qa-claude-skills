@@ -60,16 +60,14 @@ File templates: [references/templates.md](references/templates.md).
 
 Run these checks before anything else and report them as one short list.
 
-- Node: `node --version`. Require the current LTS or the one before it. Too old or missing: stop
-  and give the install command for this OS.
+- Node: `node --version`. Require 22.13 or newer in the 22 line, or 24 and newer (ESLint 10 needs
+  this). Too old or missing: stop and give the install command of the current LTS for this OS.
 - To read a URL (the API description, a health endpoint) use `node -e "fetch(...)"`: it reaches
   `localhost` and private hosts, which the web fetch tool does not.
 - Git: `git --version`, and whether the current folder is inside a repository
   (`git rev-parse --show-toplevel`). Report the repository root: it may be an unrelated parent.
 - GitHub CLI: `gh --version`, only to tell the user whether publishing the project later will work
   (`gh auth login`, `gh repo create`). Missing is not a blocker for the bootstrap.
-- Bun: `bun --version`, only for the mutation check of `pw-test-review` and the collector of
-  `pw-failure-triage`. Missing is not a blocker; name the install command for this OS.
 - Write access: `node -e "require('fs').accessSync('.', require('fs').constants.W_OK)"` in the
   target folder (no output means writable). Use `node`, not `touch` or `mkdir`: it works the same on
   every OS and needs no extra permission.

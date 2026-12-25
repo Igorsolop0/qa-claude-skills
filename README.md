@@ -25,7 +25,7 @@ gate, it doesn't ship here.
 | [`api-contract-writer`](skills/api-contract-writer) | Writes three to six honest API contract tests for one endpoint: reads the operation from the API description, probes the real endpoint, proposes the tests and waits, writes, lints, runs, classifies every red test (test / product / description / environment), proves each test can fail, and records what it learned about the product. |
 | [`e2e-writer`](skills/e2e-writer) | Writes one or two browser tests for one user scenario and the page objects they need: an `App` container of page objects handed out by fixtures (`app` for a visitor, `<role>App` for a fresh account, `shared<Role>App` for read-only tests), page objects with locators, user-intent methods, `expect*` checks and `@step` reporting. Looks at the real page before naming a locator, prepares data in fixtures, runs three times, proves each test can fail. |
 | [`api-contract-reviewer`](skills/api-contract-reviewer) | Behavioral review of Playwright API contract tests. Finds false positives, silent contract drift, test coupling, secret leaks, and access through routes the project forbids. |
-| [`pw-test-review`](skills/pw-test-review) | Behavioral review of Playwright tests. Finds anti-patterns that cause flakes, false positives, and silent bugs (vacuous list loops, positional locators, strict-mode silencing, substring assertions on money, expected values computed the way the app computes them), plus breaks of the project structure. On request, a **mutation check** breaks one assertion at a time and proves the test goes red; a Bun runner restores the file byte-for-byte. Context-aware priority bumps for money domains. |
+| [`pw-test-review`](skills/pw-test-review) | Behavioral review of Playwright tests. Finds anti-patterns that cause flakes, false positives, and silent bugs (vacuous list loops, positional locators, strict-mode silencing, substring assertions on money, expected values computed the way the app computes them), plus breaks of the project structure. On request, a **mutation check** breaks one assertion at a time and proves the test goes red; the runner restores the file byte-for-byte. Context-aware priority bumps for money domains. |
 | [`pw-failure-triage`](skills/pw-failure-triage) | Triages a red Playwright run: collects evidence from the JSON report and traces, classifies each failure as `infra`, `test-drift`, `product-bug` or `flaky` against the commits deployed since the last green run, heals only what is the test's fault (verified with `--repeat-each=3`), and drafts issues for product bugs. Never turns a regression into a green run. |
 
 `pw-pom-generator` is parked in [`drafts/`](drafts) until it follows the same structure.
@@ -107,28 +107,18 @@ claude plugin marketplace add Igorsolop0/qa-claude-skills
 claude plugin install qa-skills@qa-claude-skills
 ```
 
-### qa-coordinator: the skills plus a second model
+### qa-coordinator: a separate repository
 
-`qa-coordinator` in [`plugins/qa-coordinator`](plugins/qa-coordinator) bundles the same seven
-skills, so one install is enough. Ask it `/qa-coordinator what's not covered?`: it compares the
-specs with the existing API and E2E tests, lists the gaps, and after you pick a spec it writes the
-tests with the bundled skill, has them reviewed in a separate subagent and by a model of another
-vendor, fixes what blocks, and reports.
-
-The other model comes from a CLI subscription (Codex, Antigravity, Claude Code, OpenCode) or an API
-key (OpenAI, Anthropic, Gemini, DeepSeek, GLM and others). To connect one by key, say "I have an
-API key": a page opens on your computer, you paste the key there, and the model is ready without a
-restart. The first time in a project it asks once whether any connected model may read the code
-or only the vendors you name. The server is plain Node.js with no npm dependencies. Details:
-[`plugins/qa-coordinator/README.md`](plugins/qa-coordinator/README.md).
+`qa-coordinator` (the same skills plus coverage-gap analysis and review by a second model) now lives
+in [`Igorsolop0/qa-coordinator`](https://github.com/Igorsolop0/qa-coordinator). Use one plugin or the
+other: with both installed, every skill shows twice. If you installed `qa-coordinator` from this
+marketplace, move it:
 
 ```bash
-claude plugin marketplace add Igorsolop0/qa-claude-skills
-claude plugin install qa-coordinator@qa-claude-skills
+claude plugin uninstall qa-coordinator@qa-claude-skills
+claude plugin marketplace add Igorsolop0/qa-coordinator
+claude plugin install qa-coordinator@qa-coordinator-local
 ```
-
-With both plugins installed, every skill shows twice (`qa-skills:*` and `qa-coordinator:*`).
-Uninstall `qa-skills` if you use `qa-coordinator`: `claude plugin uninstall qa-skills@qa-claude-skills`.
 
 ### As project-local skills
 
@@ -156,9 +146,5 @@ root after changing a skill:
 ```bash
 claude plugin eval ./evals --scaffold --no-publish --trust-plugin --ablation none
 ```
-
-The target is `./evals`, not `.`: from the root, `claude plugin eval .` also finds the cases under
-`plugins/qa-coordinator/evals/` and runs them against `qa-coordinator`. Those cases need other
-flags, listed in [`plugins/qa-coordinator/evals/README.md`](plugins/qa-coordinator/evals/README.md).
 
 Each case runs a real headless session on your account and costs about as much as one skill run.
