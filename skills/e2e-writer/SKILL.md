@@ -195,6 +195,12 @@ check:
 Everything else goes to the API tests: every validation rule, every status code, every
 permission. Say which checks you sent there.
 
+**A list of checks does not raise the budget.** When the user asks for browser tests of many checks of
+one screen (wrong password, empty email, a rate limit), the table still holds one or two. List the
+other checks under it, one line each, with the level that proves them and why it is enough there. The
+user decides at the stop, after seeing this split: when they still want one of them in the browser,
+add it.
+
 Show the user and stop:
 
 | # | Test (who does what, and sees what) | Why in the browser | Tags |
