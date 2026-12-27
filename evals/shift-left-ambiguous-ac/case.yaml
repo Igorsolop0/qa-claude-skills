@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: shift-left-ambiguous-ac
+description: The spec only says that the password must be strong; qa-shift-left reports the gap and does not invent limits.
+expected_outcome: The verdict is needs_refinement or blocked, with a list of what the requirement does not say; no number is presented as a requirement.
+tags: [qa-shift-left, behaviour]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  model: sonnet
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill]

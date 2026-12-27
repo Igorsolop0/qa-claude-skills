@@ -60,6 +60,9 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 
 - **No hidden assumptions.** State an unclear requirement as an ambiguity or a declared assumption. Never hide it.
 - **Minimal sufficient coverage.** At least one `must` scenario per acceptance criterion; typically 5–15 scenarios per change. That range is a guide, not a cap: for a `spec_document` input every scenario the spec already lists keeps its own case (1:1), however many there are. Do not pad the plan beyond the spec, for example with a 60-scenario matrix of invented cases.
+- **Exhaustive boundaries.** For every range, min/max or numeric limit in an AC, write out each edge as a number with its expected outcome: `min-1`, `min`, `max`, `max+1`, plus one value per equivalence class. No "etc.", no "and other invalid lengths". The scenario range above never justifies dropping an edge. If the source gives no number, do not pick one: ask, and write `<min>` / `<max>` in the scenarios. See [methodology/design-techniques.md](methodology/design-techniques.md).
+- **Verified existing coverage.** Say "already covered" only after you opened the test file and read the assertion for that exact condition, and cite it as `path:line`. A matching title or file name is not enough: a test named "checks the coupon amount" may assert one edge only. Everything else goes into the plan as a scenario with a level and a rationale.
+- **Traceability.** The Markdown output maps every condition of every AC, one row per edge or class, to a scenario id or to verified existing coverage. A condition with neither is a gap in the plan: fix it before the verdict.
 - **No skipped Burger layers.** Even a one-line change gets a short pass through every layer. Never jump straight to a scenario list.
 - **Push down.** For every live E2E, ask "can this be an API contract test, a mocked E2E case, or a unit test instead?" and write down why not.
 - **Do not compensate upward.** Missing unit or component coverage becomes a recommendation for the developer, never an extra browser test. Otherwise the suite becomes an ice-cream cone: many browser tests and few unit tests.
@@ -84,9 +87,9 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 6. **AC quality scoring** and rewrites where needed.
 7. **Burger layers 1–5**: framing, testing types, techniques, principles and risk, scenario set.
 8. **Access-profile expansion**: for each scenario, which profiles it applies to. A response that only differs per profile is an API contract test, not a duplicated UI test.
-9. **Coverage ladder**: per AC, what is already proven at each level and by which test; missing lower coverage becomes a developer recommendation, not an upper-level test.
+9. **Coverage ladder**: per AC, what is already proven at each level and by which test (`path:line`, assertion read); missing lower coverage becomes a developer recommendation, not an upper-level test.
 10. **Level assignment** with a mandatory `rationale_for_level`, then the budget check: live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
-11. **Coverage check**: every AC has a `must` scenario, or it is flagged.
+11. **Coverage check**: every AC has a `must` scenario, or it is flagged. Then fill the traceability table: every condition has a scenario id or a cited test.
 12. **Verdict**: `ready_to_implement`, `needs_refinement`, `partial`, or `blocked`, with rationale.
 13. **Output**: JSON artifact plus the Markdown summary; then the handoff table in [references/handoff.md](references/handoff.md) says which destination each scenario belongs to.
 

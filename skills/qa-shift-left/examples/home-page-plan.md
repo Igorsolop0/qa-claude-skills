@@ -29,7 +29,7 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 | --- | --- |
 | Use case | Guest opens home and scans the page top to bottom |
 | Decision table | `profile` × `breakpoint band` → which blocks are visible (quick-action row appears on small and medium screens, not on large ones) |
-| Boundary value analysis | Product sliders: 0, 1, and the maximum published sections |
+| Boundary value analysis | Product sliders: 0 and 1 published sections. The spec gives no maximum, so the upper edge is an open question, not a test |
 | Pairwise | `{small, large} × {guest, registered-user}` instead of the full matrix |
 | Error guessing | Empty CMS collection, missing translation, unseeded category link |
 

@@ -41,7 +41,8 @@ budget in [test-budget.md](test-budget.md).
   the integration.
 - One AC may legitimately need both a `unit` test (logic) and an `api` test (response shape). Produce
   both; they check different things.
-- Default 1–3 tests per AC. More than 3 means the AC should be split.
+- Default 1–3 tests per AC. More than 3 means the AC should be split. The edges of one range count as one
+  parametrized test here, so this limit is never a reason to drop an edge.
 - A scenario that needs real payments, real user data, or a third-party sandbox is not automatically
   `e2e-live`. First ask whether a contract test against the same service proves it.
 
