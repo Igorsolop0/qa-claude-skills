@@ -88,7 +88,7 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 7. **Burger layers 1–5**: framing, testing types, techniques, principles and risk, scenario set.
 8. **Access-profile expansion**: for each scenario, which profiles it applies to. A response that only differs per profile is an API contract test, not a duplicated UI test.
 9. **Coverage ladder**: per AC, what is already proven at each level and by which test (`path:line`, assertion read); missing lower coverage becomes a developer recommendation, not an upper-level test.
-10. **Level assignment** with a mandatory `rationale_for_level`, then the budget check: live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
+10. **Level assignment** with a mandatory `rationale_for_level`, also for unit and component scenarios. When a table holds one level only, one sentence above it may give the reason for the whole group. Then the budget check: live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
 11. **Coverage check**: every AC has a `must` scenario, or it is flagged. Then fill the traceability table: every condition has a scenario id or a cited test.
 12. **Verdict**: `ready_to_implement`, `needs_refinement`, `partial`, or `blocked`, with rationale.
 13. **Output**: JSON artifact plus the Markdown summary; then the handoff table in [references/handoff.md](references/handoff.md) says which destination each scenario belongs to.

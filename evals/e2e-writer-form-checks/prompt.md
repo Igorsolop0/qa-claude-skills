@@ -1,0 +1,1 @@
+Cover the login with browser tests: correct password, wrong password, unregistered email, empty email, email without @, empty password, password with a trailing space, attempt limit (429). Reply in English.
