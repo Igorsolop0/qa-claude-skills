@@ -137,8 +137,11 @@ crosses pages (register and land on the ticket list). Split the long flow into r
 
 This round covers the first rung: steps 4 to 9 work on its pages only. Tell the user why in one
 line: "A long test that goes red does not say where it broke. Short tests do, and the long test can
-reuse their page objects." The user decides at the stop in step 5: when they still want the whole flow now,
-write it with a `test.step` per stage and its data from fixtures.
+reuse their page objects."
+
+The first request does not count as a choice of the long test, even when it says "the whole flow":
+propose the first rung anyway. Write the whole flow now only when the user asks for it again after
+seeing the proposal in step 5, with a `test.step` per stage and its data from fixtures.
 
 ## Step 4. Look at the real pages
 
