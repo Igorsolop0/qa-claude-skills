@@ -1,14 +1,15 @@
 ---
 name: pw-failure-triage
 description: |
-  Triage a red Playwright run and heal only what is the test's fault. Collects evidence from the
-  JSON report and the kept traces (`scripts/cli.ts`), classifies every failed or flaky test as
-  `infra`, `test-drift`, `product-bug` or `flaky` against evidence (failing step, locator, backend
-  calls, the commits deployed since the last green run, open issues), proposes a verified local diff
-  for `test-drift`/`flaky`, and drafts an issue for `product-bug`. Never hides a product failure to
-  make a run green. Trigger: "triage the run", "why did the e2e fail", "analyze this trace",
-  "self-heal", "heal the failing tests", "what broke", "розбери падіння", "що впало", a path to
-  `test-results/`, `trace.zip`, an unpacked trace folder, or a test-management run link with failures.
+  Triages a red Playwright run and fixes a failure only when the test is at fault. Reads the JSON
+  report and the kept traces, then classifies every failed or flaky test as `infra`, `test-drift`,
+  `product-bug` or `flaky`. The evidence for a class is the failing step, the locator, the backend
+  calls, the commits deployed since the last green run, and the open issues. Proposes a verified
+  local diff for `test-drift` and `flaky`, and drafts an issue for `product-bug`. Never hides a
+  product failure to make a run green.
+  Trigger: "triage the run", "why did the e2e fail", "analyze this trace", "self-heal", "heal the
+  failing tests", "what broke", "analyze the failure", "what failed", a path to `test-results/`,
+  `trace.zip`, an unpacked trace folder, or a test-management run link with failures.
 ---
 
 # pw-failure-triage

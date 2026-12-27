@@ -1,18 +1,17 @@
 # Ihor's Claude Skills
 
-Personal collection of Claude Code skills I actually use day-to-day: QA engineering, test
-automation, and AI-assisted test design.
+Claude Code skills I use in my own QA work: planning tests, setting up a Playwright project, writing
+and reviewing tests, and finding out why a run is red.
 
 ## About me
 
-I'm Ihor Solopii, Senior QA Engineer / QA Lead based in **Vienna, Austria**. 10+ years in software
-testing: 5 years mobile (iOS / Android), 4+ years web, 2+ years API and E2E automation. Currently
-building risk-based test strategy, Playwright automation, and AI-assisted QA workflows where agents
-apply real test-design methodology (not random test-case generation).
+I'm Ihor Solopii, a Senior QA Engineer / QA Lead in Vienna, Austria. I have worked in software
+testing for more than 10 years: 5 years on mobile (iOS / Android), 4+ on web, and 2+ on API and E2E
+automation. I now work on risk-based test strategy, Playwright automation, and QA workflows where AI
+agents follow a test-design method.
 
-I build skills from real problems I hit at work, and I keep them honest with a gate-checklist
-(see [`docs/how-i-build-skills.md`](docs/how-i-build-skills.md)). If a candidate doesn't pass the
-gate, it doesn't ship here.
+Each skill here comes from a problem I had at work and passed a 5-point checklist, described in
+[`docs/how-i-build-skills.md`](docs/how-i-build-skills.md).
 
 ## Skills
 
@@ -20,15 +19,15 @@ gate, it doesn't ship here.
 
 | Skill | What it does |
 |-------|--------------|
-| [`qa-shift-left`](skills/qa-shift-left) | Designs a test plan **before** implementation: Burger-method layer analysis, acceptance-criteria scoring, test-design technique selection, level assignment (unit / component / API contract / mocked E2E / live E2E) with a mandatory rationale per scenario, a live-spec budget, and structured verdicts (`ready_to_implement` / `needs_refinement` / `blocked`). |
-| [`pw-project-bootstrap`](skills/pw-project-bootstrap) | Sets up a Playwright + TypeScript project from zero by **interviewing** the QA engineer instead of waiting for a prompt: checks the machine, reads the repository, asks 3–4 short rounds, shows a plan, then generates config with per-domain projects, env handling, types and run-time schemas from OpenAPI, API client, fixtures merged into one `test`, `@/` imports, tag constants, ESLint with architecture rules, login setup per role, one green health test, a CI workflow (type check, lint, tests), and an `AGENTS.md` with the project profile and the skill routing. |
-| [`api-contract-writer`](skills/api-contract-writer) | Writes three to six honest API contract tests for one endpoint: reads the operation from the API description, probes the real endpoint, proposes the tests and waits, writes, lints, runs, classifies every red test (test / product / description / environment), proves each test can fail, and records what it learned about the product. |
-| [`e2e-writer`](skills/e2e-writer) | Writes one or two browser tests for one user scenario and the page objects they need: an `App` container of page objects handed out by fixtures (`app` for a visitor, `<role>App` for a fresh account, `shared<Role>App` for read-only tests), page objects with locators, user-intent methods, `expect*` checks and `@step` reporting. Looks at the real page before naming a locator, prepares data in fixtures, runs three times, proves each test can fail. |
-| [`api-contract-reviewer`](skills/api-contract-reviewer) | Behavioral review of Playwright API contract tests. Finds false positives, silent contract drift, test coupling, secret leaks, and access through routes the project forbids. |
-| [`pw-test-review`](skills/pw-test-review) | Behavioral review of Playwright tests. Finds anti-patterns that cause flakes, false positives, and silent bugs (vacuous list loops, positional locators, strict-mode silencing, substring assertions on money, expected values computed the way the app computes them), plus breaks of the project structure. On request, a **mutation check** breaks one assertion at a time and proves the test goes red; the runner restores the file byte-for-byte. Context-aware priority bumps for money domains. |
-| [`pw-failure-triage`](skills/pw-failure-triage) | Triages a red Playwright run: collects evidence from the JSON report and traces, classifies each failure as `infra`, `test-drift`, `product-bug` or `flaky` against the commits deployed since the last green run, heals only what is the test's fault (verified with `--repeat-each=3`), and drafts issues for product bugs. Never turns a regression into a green run. |
+| [`qa-shift-left`](skills/qa-shift-left) | Designs a test plan before implementation. It scores the acceptance criteria, picks test-design techniques, and gives every scenario a level (unit, component, API contract, mocked E2E or live E2E) with a reason. It limits the number of live specs and ends with a verdict: `ready_to_implement`, `needs_refinement`, `partial` or `blocked`. |
+| [`pw-project-bootstrap`](skills/pw-project-bootstrap) | Sets up a Playwright + TypeScript project from zero. It checks the machine, reads the repository, asks 3–4 short rounds of questions, shows a plan, and generates the project after you approve it. You get a config with one project per API domain, types and run-time schemas from OpenAPI, an API client, fixtures, a login setup per role, ESLint rules, one green health test, a CI workflow, and an `AGENTS.md`. |
+| [`api-contract-writer`](skills/api-contract-writer) | Writes three to six API contract tests for one endpoint. It reads the API description, sends requests to the real endpoint, and waits for your approval before it writes. It decides for every red test whether the test, the product, the description or the environment is wrong, and breaks each new test on purpose to show that it can fail. |
+| [`e2e-writer`](skills/e2e-writer) | Writes one or two browser tests for one user scenario, and the page objects they need. It looks at the real page before it chooses a locator, prepares data in fixtures, and waits for your approval before it writes. It runs each new test three times and breaks it on purpose to show that it can fail. |
+| [`api-contract-reviewer`](skills/api-contract-reviewer) | Reviews Playwright API contract tests. It finds tests that pass when the product is broken, contract changes the tests do not notice, tests that depend on each other, leaked secrets, and calls through routes the project forbids. |
+| [`pw-test-review`](skills/pw-test-review) | Reviews Playwright tests for patterns that make them flaky or let them pass when the product is broken, such as a loop over an empty list, a positional locator, or a substring check on money. It rates some findings higher when the test covers money. On request it runs a mutation check: it breaks one assertion at a time, checks that the test goes red, and restores the file byte for byte. |
+| [`pw-failure-triage`](skills/pw-failure-triage) | Triages a red Playwright run. It reads the JSON report, the traces and the commits deployed since the last green run, and classifies each failure as `infra`, `test-drift`, `product-bug` or `flaky`. It fixes a failure only when the test is at fault, checks the fix with `--repeat-each=3`, and drafts issues for product bugs. |
 
-`pw-pom-generator` is parked in [`drafts/`](drafts) until it follows the same structure.
+`pw-pom-generator` is in [`drafts/`](drafts) until it follows the same structure.
 
 ### Which skill for which job
 
@@ -59,27 +58,28 @@ test-data/                          input data builders
 tests/                              specs only: they import from @/fixtures and call page objects
 ```
 
-### Universal skill, project-specific profile
+### General skills, one profile per project
 
-A skill written for one product does not port to the next one: the
-envelope is different, the auth is different, the folders are different. So the skills here hold
-only what is true for every project (how an agent should behave, the default architecture, the
-naming, what makes a test honest), and everything particular to a product lives in **`AGENTS.md`
-inside the test folder** (Claude Code reads it through a one-line `CLAUDE.md`; Cursor and Codex read
-it directly):
+A skill written for one product does not work on the next one, because the response format, the login
+and the folders are different. The skills here hold only what is true for every project: how the
+agent works, the default structure, the naming, and the rules for a test that can fail. Everything
+about your product goes into `AGENTS.md` inside the test folder. Cursor and Codex read that file
+directly, and Claude Code reads it through a one-line `CLAUDE.md`. It has four parts:
 
 - **Setup**: decisions from the bootstrap interview (where tests live, roles, login, environment).
-- **Project profile**: error shape, statuses in use, limits, endpoints that must not be called,
-  business rules worth a test. Each line marked with where it came from.
+- **Project profile**: error shape, statuses in use, limits, endpoints that must not be called, and
+  business rules worth a test. Each line says where the fact came from.
 - **Test conventions**: fixtures, file naming, data helpers, locator convention, page objects.
 - **Skills**: which skill does which job.
 
-Every skill reads that file first, follows it where it conflicts with a default, and proposes new
-lines for it at the end of a task. A structure that already exists in the project wins over the
-default in the skill. Adapting is expected; the skill files themselves stay untouched.
+Every skill reads that file first and follows it where it conflicts with a default. If the project
+already has its own structure, the skill uses that structure. The skills that learn something about
+the product propose new lines for the file at the end of a task. You do not need to edit the skill
+files.
 
-Typical order on a new project: `pw-project-bootstrap`, then `api-contract-writer` per endpoint,
-`e2e-writer` per scenario, the two reviewers before a pull request, and `pw-failure-triage` on every red run.
+On a new project, start with `pw-project-bootstrap`. Then use `api-contract-writer` for each endpoint
+and `e2e-writer` for each scenario, the two reviewers before a pull request, and `pw-failure-triage`
+on every red run.
 
 ## Install
 
@@ -94,25 +94,32 @@ The `qa-skills` plugin holds every skill above:
 
 Inside a session, `/plugin install` first asks for the scope (choose **user** for every folder).
 Then run `/reload-plugins` or restart Claude Code. The skills show as `/qa-skills:pw-project-bootstrap`,
-`/qa-skills:e2e-writer` and so on; you can also just describe the job ("set up a Playwright project")
-and Claude picks the skill. Update later: `claude plugin marketplace update qa-claude-skills`, then
-`claude plugin update qa-skills@qa-claude-skills`, then `/reload-plugins` or a restart. The update compares version
-numbers, so every change to the skills bumps the version in `.claude-plugin/plugin.json` and
-`.claude-plugin/marketplace.json`.
+`/qa-skills:e2e-writer` and so on. You can also describe the job ("set up a Playwright project") and
+Claude picks the skill.
 
-The same from a terminal, without opening Claude Code:
+To install from a terminal, without opening Claude Code:
 
 ```bash
 claude plugin marketplace add Igorsolop0/qa-claude-skills
 claude plugin install qa-skills@qa-claude-skills
 ```
 
+To update, run these commands, then `/reload-plugins` or restart Claude Code:
+
+```bash
+claude plugin marketplace update qa-claude-skills
+claude plugin update qa-skills@qa-claude-skills
+```
+
+The update compares version numbers, so every change to the skills must raise the version in
+`.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+
 ### qa-coordinator: a separate repository
 
-`qa-coordinator` (the same skills plus coverage-gap analysis and review by a second model) now lives
-in [`Igorsolop0/qa-coordinator`](https://github.com/Igorsolop0/qa-coordinator). Use one plugin or the
-other: with both installed, every skill shows twice. If you installed `qa-coordinator` from this
-marketplace, move it:
+`qa-coordinator` has the same skills plus coverage-gap analysis and review by a second model. It is now
+in [`Igorsolop0/qa-coordinator`](https://github.com/Igorsolop0/qa-coordinator). Install only one of the
+two plugins, because with both installed every skill shows twice. If you installed `qa-coordinator`
+from this marketplace, move it:
 
 ```bash
 claude plugin uninstall qa-coordinator@qa-claude-skills
@@ -127,21 +134,22 @@ git clone https://github.com/Igorsolop0/qa-claude-skills.git
 mkdir -p .claude/skills && cp -R qa-claude-skills/skills/* .claude/skills/
 ```
 
-Run it from the test project's folder. Claude Code picks the skills up the next time it starts there.
+Run these commands from the test project's folder. Claude Code loads the skills the next time it starts
+there.
 
 ## How I build skills
 
-Short version: take a transcript or a real workflow, extract "nuggets", and run each candidate through a
-5-point gate (Repeat-test, Tribal-knowledge, Triggers, Output, Maintenance). Only the ones that pass get a
-`SKILL.md`. Failed candidates are kept as drafts, not shipped.
+I start from a transcript or a real workflow and split it into single rules or techniques. Each
+candidate skill then has to pass five tests: Repeat-test, Tribal-knowledge, Triggers, Output and
+Maintenance. A candidate that passes gets a `SKILL.md`. One that fails stays a draft.
 
-Long version: [`docs/how-i-build-skills.md`](docs/how-i-build-skills.md).
+The full process is in [`docs/how-i-build-skills.md`](docs/how-i-build-skills.md).
 
 ### Behaviour evals
 
-`evals/<case>/` holds behaviour checks for `claude plugin eval` (Claude Code 2.1.269 or later): a
-prompt, a starting project copied in by `scaffold.sh`, and graders. Run them from the repository
-root after changing a skill:
+`evals/<case>/` holds behaviour checks for `claude plugin eval` (Claude Code 2.1.269 or later). Each
+case has a prompt, a starting project that `scaffold.sh` copies in, and graders. After you change a
+skill, run them from the repository root:
 
 ```bash
 claude plugin eval ./evals --scaffold --no-publish --trust-plugin --ablation none

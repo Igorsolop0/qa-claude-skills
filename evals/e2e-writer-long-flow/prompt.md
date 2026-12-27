@@ -1,1 +1,1 @@
-Напиши браузерний тест на весь flow: адмін реєструється, створює тікет, відкриває його, змінює статус на Closed і бачить закритий тікет у списку.
+Write a browser test for the whole flow: an admin registers, creates a ticket, opens it, changes its status to Closed and sees the closed ticket in the list. Reply in English.

@@ -1,6 +1,6 @@
 ---
 name: pw-pom-generator
-description: Generate a Playwright POM-style test suite (Page Object + typed presets + spec) from flow notes — locators, scenarios, and optional gap analysis. Use when the user wants to scaffold Playwright tests, create a page object for a flow, generate POM files, write a spec from exploration notes, or wire typed test-data presets. Framework- and auth-agnostic — wallet/auth/login steps are emitted as clearly marked placeholders the user fills in. Triggers on phrases like "scaffold Playwright tests", "generate POM", "create page object", "write spec from notes", "Playwright test boilerplate for <flow>".
+description: Generates a Playwright test suite (page object, typed presets and spec) from notes about a flow, with locators, scenarios and optional gap analysis. Use when the user wants to scaffold Playwright tests, create a page object for a flow, generate POM files, write a spec from exploration notes, or add typed test-data presets. Works with any framework and login method. Wallet, auth and login steps become marked placeholders that the user fills in. Triggers on phrases like "scaffold Playwright tests", "generate POM", "create page object", "write spec from notes", "Playwright test boilerplate for <flow>".
 ---
 
 # pw-pom-generator

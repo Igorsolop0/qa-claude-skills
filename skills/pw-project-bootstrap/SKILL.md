@@ -1,13 +1,12 @@
 ---
 name: pw-project-bootstrap
 description: |
-  Sets up a Playwright + TypeScript test project from zero by interviewing the QA engineer instead
-  of waiting for a detailed prompt. Checks the machine, inspects the repository, asks a short series
-  of questions (where the tests live, what is tested, Swagger link, auth, test users, how runs are
-  sliced, CI), shows a plan, then generates a working project: config with per-domain projects,
-  env handling, OpenAPI type generation, API client, fixtures merged into one `test`, `@/` imports,
-  tag constants, ESLint with the project's architecture rules, auth setup, one green health test,
-  CI workflow, and an `AGENTS.md` with the project profile and the skill routing.
+  Sets up a Playwright + TypeScript test project from zero. Checks the machine, reads the
+  repository, and asks the QA engineer three or four short rounds of questions: where the tests
+  live, what to test, the Swagger link, login, test users, how to split runs, CI. Shows a plan and
+  generates the project after approval. The project has a config with one Playwright project per
+  API domain, env handling, types from OpenAPI, an API client, fixtures, login setup, ESLint rules,
+  one passing health test, a CI workflow, and an `AGENTS.md` with the product profile.
   Trigger: "set up Playwright", "bootstrap Playwright project", "start test automation",
   "create a Playwright project", "new API test project", "I have no automation yet".
   Not for: adding tests to an existing Playwright project (use `api-contract-writer` or
