@@ -4,28 +4,28 @@
     {
       "id": 0,
       "eval_name": "flaky-login-with-networkidle",
-      "prompt": "ось тест на логін, на CI він то проходить то ні. ось файл — login.spec.ts. подивись що з ним не так. файл прикріплено.",
+      "prompt": "here's a login test, on CI it sometimes passes and sometimes doesn't. here's the file — login.spec.ts. take a look at what's wrong with it. file attached.",
       "files": ["fixtures/login.spec.ts"],
       "assertions": []
     },
     {
       "id": 1,
       "eval_name": "balance-igaming-shared-state",
-      "prompt": "ревью пліз цей тест для wallet/balance в нашій iGaming-апці. суми реальні гроші. balance.spec.ts прикріплено.",
+      "prompt": "review this test pls, it covers wallet/balance in our iGaming app. the amounts are real money. balance.spec.ts attached.",
       "files": ["fixtures/balance.spec.ts"],
       "assertions": []
     },
     {
       "id": 2,
       "eval_name": "force-clicks-and-css-locators",
-      "prompt": "цей тест я писав вночі. чи нормально такі тести в проєкт пушити? signup.spec.ts прикріплено.",
+      "prompt": "i wrote this test late at night. is it ok to push tests like this to the project? signup.spec.ts attached.",
       "files": ["fixtures/signup.spec.ts"],
       "assertions": []
     },
     {
       "id": 3,
       "eval_name": "clean-test-no-issues",
-      "prompt": "Подивись цей тест, я хочу зрозуміти чи він норм. checkout-clean.spec.ts прикріплено.",
+      "prompt": "Take a look at this test, I want to understand if it's ok. checkout-clean.spec.ts attached.",
       "files": ["fixtures/checkout-clean.spec.ts"],
       "assertions": []
     }

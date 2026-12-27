@@ -1,70 +1,71 @@
 # BugBoard QA (Playwright)
 
-Автотести для https://bugboard.xyz: API і браузер (Chromium).
+Automated tests for https://bugboard.xyz: API and browser (Chromium).
 
-## 1. Перший запуск
+## 1. First run
 
 ```
 npm install
 npx playwright install chromium
 ```
 
-Файл `.env` прихований. Відкрийте його через `code .env` або через дерево файлів редактора, не через
-Finder. Там уже стоять `BASE_URL`, `WEB_URL` і `OPENAPI_SOURCE`. Паролі не потрібні: тести самі
-реєструють користувача `admin` (з приватним workspace) один раз за прогін.
+The `.env` file is hidden. Open it with `code .env` or from the file tree in your editor, not from
+Finder. `BASE_URL`, `WEB_URL` and `OPENAPI_SOURCE` are already set there. No passwords are needed: the
+tests register the `admin` user (with a private workspace) themselves, once per run.
 
-## 2. Команди
+## 2. Commands
 
-| Що | Команда |
+| What | Command |
 |---|---|
-| Усі тести | `npm test` |
-| Лише API | `npm run test:api` |
-| Один домен | `npx playwright test --project=api-health` (`api-<домен>` з'являється з першим тестом домену) |
+| All tests | `npm test` |
+| API only | `npm run test:api` |
+| One domain | `npx playwright test --project=api-health` (`api-<domain>` appears with the first test of the domain) |
 | Smoke | `npm run test:smoke` |
-| Юніт-тести утиліт | `npm run test:unit` |
-| Відкрити HTML-звіт | `npm run report` |
-| Перевірка типів | `npm run typecheck` |
-| Перевірка стилю (ESLint) | `npm run lint` |
-| Оновити типи з OpenAPI | `npm run types:api` |
+| Unit tests for the utilities | `npm run test:unit` |
+| Open the HTML report | `npm run report` |
+| Type check | `npm run typecheck` |
+| Style check (ESLint) | `npm run lint` |
+| Update the types from OpenAPI | `npm run types:api` |
 
-Зірочку в назві проєкту пишіть у лапках: `--project="api-*"`.
+Put a project name with an asterisk in quotes: `--project="api-*"`.
 
-## 3. Як читати червоний прогін
+## 3. How to read a red run
 
-- Перший рядок помилки це причина.
-- «did not run» означає, що впав `setup`: спочатку читайте його помилку. Проєкт `api-health` від
-  `setup` не залежить і працює завжди.
-- `Missing in .env: ...` називає, що треба заповнити.
+- The first line of the error is the cause.
+- "did not run" means that `setup` failed: read its error first. The `api-health` project does not
+  depend on `setup` and always runs.
+- `Missing in .env: ...` names what you need to fill in.
 
-## 4. Проблеми з логіном
+## 4. Login problems
 
-Видаліть папку `.auth/` і запустіть знову. Тоді `admin` зареєструється наново, а старий акаунт
-залишиться на сервері (його email починається з `qa-pw-admin-`). Логін має ліміт (429): якщо його
-досягли, зачекайте кілька секунд.
+Delete the `.auth/` folder and run again. `admin` is then registered anew, and the old account
+stays on the server (its email starts with `qa-pw-admin-`). Login has a rate limit (429): if you
+hit it, wait a few seconds.
 
 ## 5. ESLint
 
-Він читає код без запуску і зупиняє зміну, яка ламає правила з `eslint.config.mjs` (без
-`waitForTimeout`, без кліків у спеках, імпорти через `@/fixtures`). `npm run lint` показує те саме,
-що й CI.
+It reads the code without running it and stops a change that breaks the rules in `eslint.config.mjs`
+(no `waitForTimeout`, no clicks in specs, imports through `@/fixtures`). `npm run lint` shows the same
+as CI.
 
 ## 6. CI
 
-GitHub Actions (`.github/workflows/qa.yml`): ручний запуск із полями `project` і `grep`
-(за замовчуванням `@smoke`) та запуск на кожен push у `main` (усі тести). Секрети не потрібні:
-адреси записані в workflow, акаунт тести створюють самі. Сайт публічний, тож hosted runner його
-бачить. HTML-звіт зберігається як артефакт `playwright-report` на 14 днів.
+GitHub Actions (`.github/workflows/qa.yml`): a manual run with the `project` and `grep` fields
+(`@smoke` by default) and a run on every push to `main` (all tests). No secrets are needed: the
+addresses are written in the workflow, and the tests create the account themselves. The site is
+public, so a hosted runner can reach it. The HTML report is kept as the `playwright-report` artifact
+for 14 days.
 
-## 7. Публікація на GitHub
+## 7. Publishing to GitHub
 
 ```
 gh auth login
-gh repo create <назва> --private --source . --push
+gh repo create <name> --private --source . --push
 ```
 
-Push запускає перший прогін CI.
+The push starts the first CI run.
 
-## 8. Далі
+## 8. Next
 
-Викличте `api-contract-writer` з ендпоінтом (наприклад `POST /auth/login`) або `e2e-writer` зі
-сценарієм.
+Call `api-contract-writer` with an endpoint (for example `POST /auth/login`) or `e2e-writer` with a
+scenario.

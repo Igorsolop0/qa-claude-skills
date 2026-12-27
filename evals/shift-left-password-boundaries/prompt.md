@@ -1,1 +1,1 @@
-Сплануй тести для зміни з docs/specs/password-length.md. Дай увесь план у відповіді, файли не створюй.
+Plan the tests for the change in docs/specs/password-length.md. Give the whole plan in your reply, in English. Do not create any files.
