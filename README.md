@@ -114,19 +114,6 @@ claude plugin update qa-skills@qa-claude-skills
 The update compares version numbers, so every change to the skills must raise the version in
 `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 
-### qa-coordinator: a separate repository
-
-`qa-coordinator` has the same skills plus coverage-gap analysis and review by a second model. It is now
-in [`Igorsolop0/qa-coordinator`](https://github.com/Igorsolop0/qa-coordinator). Install only one of the
-two plugins, because with both installed every skill shows twice. If you installed `qa-coordinator`
-from this marketplace, move it:
-
-```bash
-claude plugin uninstall qa-coordinator@qa-claude-skills
-claude plugin marketplace add Igorsolop0/qa-coordinator
-claude plugin install qa-coordinator@qa-coordinator-local
-```
-
 ### As project-local skills
 
 ```bash
