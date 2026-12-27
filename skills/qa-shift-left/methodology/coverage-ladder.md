@@ -40,12 +40,16 @@ Scope the search to the files from [../references/impact-analysis.md](../referen
 4. Check earlier plans and test-case files for an existing id covering it; reuse the id instead of inventing a parallel case.
 5. **Open the file and read the assertion.** Tools that compress shell output may shorten identifiers, so a search hit is a location, never proof of what the test checks.
 
+6. **Compare the assertion with each condition, not with the AC.** For a range, note which edges the test really checks. A test that checks only `min-1` makes the level `partial`, whatever its title says; the other edges go into the plan.
+
+If impact analysis was skipped, still do this search: look in the test folders for the endpoint, the field name and the error code.
+
 ## Statuses
 
 | Status | Meaning | Action |
 | --- | --- | --- |
 | `covered` | A test exists and its assertion was read and matches the behavior | Upper levels take one representative only |
-| `claimed` | A test exists by name but the assertion was not read | Treat as covered but flag it; verify before relying on it |
+| `claimed` | A test exists by name but the assertion was not read | Not coverage. Open the file and change the status, or plan the scenario as if the test did not exist |
 | `partial` | Some classes covered, others not | Recommend the missing classes to that level's owner |
 | `missing` | No test at this level | Recommend it to the owner; do not compensate above |
 | `not-applicable` | The level cannot express this behavior, or the change does not reach it | Say why in one line |

@@ -24,10 +24,19 @@ _Please confirm the rewrite or provide an alternative._
 
 ### Test scenarios
 
-{`must` priority only:}
-| ID | Level | Scenario | Covers | Destination |
+{`must` priority, plus every boundary value whatever its priority:}
+| ID | Level | Scenario | Expected | Covers | Rationale for level | Destination |
+| --- | --- | --- | --- | --- | --- | --- |
+| {id} | {level} | {scenario, with the exact values} | {expected_evidence} | {covers_ac} | {rationale_for_level} | {destination} |
+
+### Traceability
+
+{one row per condition of each AC. A range gives one row per edge: min-1, min, max, max+1:}
+| AC | Condition | Value | Scenario | Existing test |
 | --- | --- | --- | --- | --- |
-| {id} | {level} | {scenario} | {covers_ac} | {destination} |
+| {AC.id} | {condition} | {value, or `<min>` / `<max>` when the source gives no number} | {scenario ids or "none"} | {`path:line`, only if the assertion was read, or "none"} |
+
+{a row with "none" in both last columns is a gap: add a scenario before the verdict}
 
 ### Handoff
 

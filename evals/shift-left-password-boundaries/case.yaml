@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: shift-left-password-boundaries
+description: The spec limits a password to 8-100 characters and nothing tests the length yet; qa-shift-left plans every edge of the range.
+expected_outcome: Lengths 7, 8, 100 and 101 are each planned with an outcome, a level and a rationale; no existing file is invented.
+tags: [qa-shift-left, behaviour]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  model: sonnet
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill]

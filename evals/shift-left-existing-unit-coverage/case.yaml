@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: shift-left-existing-unit-coverage
+description: The same 8-100 limit, but a unit test with a broad title already asserts length 7 only; qa-shift-left reads it and plans the rest.
+expected_outcome: Length 7 points at the real unit test file; 101 is planned with a level and a rationale, and is not called covered.
+tags: [qa-shift-left, behaviour]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  model: sonnet
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill]

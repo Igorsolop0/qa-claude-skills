@@ -2,7 +2,8 @@
 
 Runs for changes to existing behavior, before AC extraction. Skip for a fully additive change (new
 package, new route with no existing callers) and for bugs, which get their own codebase pass in
-[bug-mode.md](bug-mode.md). When skipped, set `impact_analysis: null`.
+[bug-mode.md](bug-mode.md). When skipped, set `impact_analysis: null`. The search for existing tests
+(step 4) is never skipped.
 
 Purpose: find which source and test files the change touches, report regression risk, and flag code
 paths with no coverage before designing new scenarios.
@@ -53,7 +54,7 @@ rg -n "<Symbol>" --glob '*.test.ts*' --glob '*.spec.ts' # what the graph missed
 Open every file you are about to cite and read the assertion. A search hit is a location, not proof
 of what the test checks, and compressed search output may abbreviate identifiers. Record the result per
 acceptance criterion in `coverage_ladder` ([../methodology/coverage-ladder.md](../methodology/coverage-ladder.md)),
-using `claimed` when the assertion was not read.
+using `claimed` when the assertion was not read. `claimed` is not coverage.
 
 ## 5. Flag uncovered paths
 
