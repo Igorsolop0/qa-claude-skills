@@ -1,16 +1,17 @@
 ---
 name: pw-test-review
 description: |
-  Review Playwright tests (TypeScript/JavaScript) for known anti-patterns and reliability issues:
-  networkidle abuse, missing await, nested describe, beforeAll with shared state, toContainText
-  false positives, unchecked goto status, weak locators, force clicks, hardcoded sleeps,
-  list-iteration false positives (`.all()`/`count()` without `toHaveCount`), positional and
-  strict-mode locator ambiguity (`first`/`last`/`nth`), XPath-into-shadow-DOM. Use whenever a user
-  asks to review a Playwright test file, snippet, PR diff, or code-smell-check a `.spec.ts` /
-  `.test.ts` / `e2e` test, or asks "why is this test flaky", "is this test good", "anti-patterns in
-  this playwright code", "code review playwright", or wants a second opinion on Playwright test
-  quality. Trigger even if they don't explicitly say "review", any time Playwright test code is
-  shared with intent to evaluate it.
+  Reviews Playwright tests (TypeScript/JavaScript) for patterns that make a test flaky or let it
+  pass when the product is broken: `networkidle`, missing `await`, nested `describe`, shared state
+  in `beforeAll`, `toContainText` where the match must be exact, unchecked `goto` status, weak
+  locators, force clicks, hardcoded sleeps, loops over `.all()` or `count()` without `toHaveCount`,
+  positional or ambiguous locators (`first`/`last`/`nth`), XPath into shadow DOM. On request it runs
+  a mutation check: it breaks an assertion on purpose to show that the test can fail.
+  Use when the user asks to review a Playwright test file, snippet or PR diff, asks for a code-smell
+  check of a `.spec.ts` / `.test.ts` / `e2e` test, asks "why is this test flaky", "is this test
+  good", "anti-patterns in this playwright code" or "code review playwright", or wants a second
+  opinion on Playwright test quality. Use it also when the user shares Playwright test code for an
+  opinion and does not say "review".
 ---
 
 # pw-test-review

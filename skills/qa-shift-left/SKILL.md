@@ -1,12 +1,12 @@
 ---
 name: qa-shift-left
 description: |
-  Designs a test plan before (or right after) implementation: a GitHub issue, a spec or change
-  document (design doc, PRD, ADR-style change folder), or pasted requirements.
-  Applies the Burger method layer by layer, scores acceptance criteria, picks test design techniques,
-  reads what is already covered by developer unit tests, and assigns every remaining scenario a level
-  (unit / component / API contract / mocked E2E / live E2E) with an owner, a budget for live specs, and
-  a handoff into the test locations the project already uses.
+  Designs a test plan before implementation, or right after it. The input is a GitHub issue, a spec
+  or change document (design doc, PRD, ADR-style change folder), or pasted requirements. Works
+  through the layers of the Burger method: scores the acceptance criteria, picks test design
+  techniques, and reads what the developer's unit tests already cover. Gives every remaining
+  scenario a level (unit / component / API contract / mocked E2E / live E2E), an owner and a place
+  in the test folders the project already uses, and limits the number of live specs.
   Trigger: "plan tests for", "shift left", "design test cases", "what should we test",
   "test plan for issue #NNN", "QA analysis of this change", "which level should this test live at",
   "review acceptance criteria", "what to automate", "harvest deferred cases".

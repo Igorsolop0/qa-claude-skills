@@ -1,10 +1,11 @@
 ---
 name: api-contract-reviewer
 description: |
-  Behavioral review of Playwright API contract tests (specs, clients, fixtures, test data) for
-  patterns that cause false positives, silent contract drift, test coupling, secret leaks, or
-  access through a route the project forbids. Reads the project's `AGENTS.md` for what is
-  particular about the product. API-only: does not check UI locators, waits, or Page Objects.
+  Reviews Playwright API contract tests (specs, clients, fixtures, test data). Finds tests that
+  pass when the product is broken, contract changes the tests do not notice, tests that depend on
+  each other, leaked secrets, and calls through a route the project forbids. Reads the project's
+  `AGENTS.md` for the product's own rules. API tests only: it does not check UI locators, waits or
+  page objects.
   Trigger: "review this API test", "check this API spec", "is this API test correct", "review API
   spec", "why is this contract test flaky", "code review API test", "check contract test quality",
   "anti-patterns in this API spec", any API `.spec.ts` shared without explicit instructions.

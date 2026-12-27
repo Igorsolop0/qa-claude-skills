@@ -1,13 +1,12 @@
 ---
 name: e2e-writer
 description: |
-  Writes one or two honest browser tests for one user scenario, and the page objects they need, in
-  a Playwright project set up by `pw-project-bootstrap`. Reads and updates the project's
-  `AGENTS.md`. Follows the page-object structure the project has, or sets up the default: an `App`
-  of page objects from fixtures (`app`, `<role>App`, `shared<Role>App`), page objects with
-  locators, user-intent methods, `expect*` checks and `@step`. Looks at the real page before naming
-  a locator, prepares data in fixtures, proposes the tests and waits, writes, lints and runs them,
-  proves they can fail.
+  Writes one or two browser tests for one user scenario, and the page objects they need, in a
+  Playwright project set up by `pw-project-bootstrap`. Looks at the real page before it chooses a
+  locator, prepares data in fixtures, and proposes the tests before it writes them. After approval
+  it writes, lints and runs them, then breaks each test on purpose to show that it can fail.
+  Follows the page-object structure the project has. If there is none, it adds an `App` container
+  of page objects that fixtures pass to the tests. Reads and updates the project's `AGENTS.md`.
   Trigger: "write a browser test for creating a ticket", "e2e test for this scenario", "add a UI
   test", "page object for this page", "new spec", "add page object".
   Not for: setting up the project (`pw-project-bootstrap`), API tests (`api-contract-writer`),

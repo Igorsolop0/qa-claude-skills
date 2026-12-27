@@ -1,12 +1,11 @@
 ---
 name: api-contract-writer
 description: |
-  Writes a small, honest set of API contract tests for one endpoint in a Playwright project that
-  was set up by `pw-project-bootstrap`. Works on any product: the rules here are general, and
-  everything particular to the product is read from, and written back to, the project's
-  `AGENTS.md`. Reads the operation from the API description, probes the real endpoint, proposes
-  three to six tests with a reason for each, writes them, runs them, proves they can fail, and
-  records what it learned about the product.
+  Writes three to six API contract tests for one endpoint in a Playwright project that was set up by
+  `pw-project-bootstrap`. Reads the operation from the API description, sends requests to the real
+  endpoint, and proposes the tests with a reason for each. After approval it writes and runs them,
+  then breaks each test on purpose to show that it can fail. Works on any product: it reads the
+  product's rules from the project's `AGENTS.md` and proposes new lines for that file.
   Trigger: "write API tests for POST /tickets", "contract test for this endpoint", "cover the
   users endpoints", "add API tests".
   Not for: setting up the project (use `pw-project-bootstrap`), browser tests.
