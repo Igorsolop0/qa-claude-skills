@@ -114,7 +114,20 @@ claude plugin update qa-skills@qa-claude-skills
 The update compares version numbers, so every change to the skills must raise the version in
 `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 
-### As project-local skills
+### For ChatGPT (Codex) or Gemini
+
+The skills are plain `SKILL.md` files, so other agents can read them too. Run this from the test
+project's folder (it needs Node.js):
+
+```bash
+npx skills add Igorsolop0/qa-claude-skills --agent codex gemini-cli --skill '*'
+```
+
+It puts all seven skills into `.agents/skills/`, where Codex and Gemini CLI look for them. Keep only the
+agent you use. Then describe the job ("set up a Playwright project"). The evals below run in Claude Code
+only.
+
+### As project-local skills in Claude Code
 
 ```bash
 git clone https://github.com/Igorsolop0/qa-claude-skills.git
