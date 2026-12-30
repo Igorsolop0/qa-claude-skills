@@ -1,6 +1,6 @@
 # Test Design Techniques
 
-Layer 3 of the Burger method. Pick the techniques that fit the feature shape and say what each
+Pick the techniques that fit the feature shape and say what each
 one covers. Delete a technique you cannot tie to a concrete input, state or path.
 
 ## Specification-based (black box)

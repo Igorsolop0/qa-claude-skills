@@ -6,7 +6,7 @@ Step 0. Decide what kind of work you are planning for, then follow the matching 
 
 | Input | Mode | Budget | Action |
 | --- | --- | --- | --- |
-| Issue of type feature or task, with acceptance criteria | AC-first | live-spec limit applies | Full Burger pass over the ACs |
+| Issue of type feature or task, with acceptance criteria | AC-first | live-spec limit applies | Plan over the ACs |
 | Issue of type bug | codebase-first | relaxed | [bug-mode.md](bug-mode.md): expected vs actual, RED / GREEN / REGRESSION |
 | Issue of type task, backend or tooling only | AC-first, relaxed | no live specs | Analyze description; skip UI levels |
 | Spec or change document (design doc, PRD, ADR-style change folder) | spec-first | live-spec limit applies | Its requirements and scenarios are the ACs |

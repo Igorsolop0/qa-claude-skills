@@ -2,14 +2,14 @@
 
 Condensed plan. Shows the shape and the reasoning, not a full artifact.
 
-## Layer 0. memory
+## Memory
 
 - Similar work: the category page and the sticky header specs. Both already have test cases.
 - Known risks: category links depend on seeded catalogue content; a missing seed reads as a product defect.
 - Existing coverage: `<tests dir>/e2e/home.spec.ts` covers the guest header and the category tab order.
 - Reusable: helpers (`openGuestHome`, `expectHomeMainContentOrder`), profiles `guest` and `registered-user`.
 
-## Layer 1. feature container
+## Feature container
 
 - What changes: the home page composes existing capabilities (banner slider, category tabs, quick-action row, product sliders) instead of a bespoke page shell.
 - Scope: all variants.
@@ -17,13 +17,13 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 - Dependencies: CMS page content, product catalogue, header, footer.
 - Unknown: how many product sliders are published in a given environment. It is treated as an assumption, not asserted exactly.
 
-## Layer 2. testing types
+## Testing types
 
 - Functional, black box, positive and negative.
 - White box at unit level for the block-order mapper.
 - Excluded: performance (no new upstream call), security (no change to auth), accessibility (covered by a separate visual and a11y review).
 
-## Layer 3. techniques
+## Techniques
 
 | Technique | What it covers |
 | --- | --- |
@@ -33,13 +33,13 @@ Condensed plan. Shows the shape and the reasoning, not a full artifact.
 | Pairwise | `{small, large} × {guest, registered-user}` instead of the full matrix |
 | Error guessing | Empty CMS collection, missing translation, unseeded category link |
 
-## Layer 4. principles and risk
+## Principles and risk
 
 - Risk-based and early testing; defect clustering around CMS-driven content.
 - Top risks: unseeded category link (regression, high likelihood), block order drifting per breakpoint (ux, medium), signed-in chrome leaking into the guest view (auth, low likelihood but high impact).
 - Order: block composition first, then per-profile chrome, then breakpoint bands.
 
-## Layer 5. scenario set (must only)
+## Scenario set (must only)
 
 | ID | Scenario | Type | Technique | Level | Destination | Rationale |
 | --- | --- | --- | --- | --- | --- | --- |

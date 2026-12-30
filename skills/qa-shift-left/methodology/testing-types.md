@@ -1,6 +1,6 @@
 # Testing Types and Visibility Levels
 
-Layer 2 of the Burger method. Choose deliberately and write down what you excluded.
+Choose deliberately and write down what you excluded.
 
 ## Visibility: black box, white box, grey box
 
