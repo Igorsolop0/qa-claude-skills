@@ -2,11 +2,11 @@
 name: qa-shift-left
 description: |
   Designs a test plan before implementation, or right after it. The input is a GitHub issue, a spec
-  or change document (design doc, PRD, ADR-style change folder), or pasted requirements. Works
-  through the layers of the Burger method: scores the acceptance criteria, picks test design
-  techniques, and reads what the developer's unit tests already cover. Gives every remaining
-  scenario a level (unit / component / API contract / mocked E2E / live E2E), an owner and a place
-  in the test folders the project already uses, and limits the number of live specs.
+  or change document (design doc, PRD, ADR-style change folder), or pasted requirements. Scores
+  the acceptance criteria, picks test design techniques, and reads what the developer's unit tests
+  already cover. Gives every remaining scenario a level (unit / component / API contract / mocked
+  E2E / live E2E), an owner and a place in the test folders the project already uses, and limits
+  the number of live specs.
   Trigger: "plan tests for", "shift left", "design test cases", "what should we test",
   "test plan for issue #NNN", "QA analysis of this change", "which level should this test live at",
   "review acceptance criteria", "what to automate", "harvest deferred cases".
@@ -23,11 +23,10 @@ the files the project already uses.
 
 ```
 Input:  GitHub issue #123 | path to a spec / change document | pasted requirements
-Output: 1. Burger analysis (framing → testing types → techniques → risks → scenarios)
-        2. Scenario matrix with level + technique + priority + rationale per scenario
-        3. Coverage ladder per AC + budget check (live-spec limit, demotions)
-        4. Verdict + AC rewrites where the criteria are not testable
-        5. Handoff: where each scenario goes, automation candidates, deferred ids
+Output: 1. Scenario matrix with level + technique + priority + rationale per scenario
+        2. Coverage ladder per AC + budget check (live-spec limit, demotions)
+        3. Verdict + AC rewrites where the criteria are not testable
+        4. Handoff: where each scenario goes, automation candidates, deferred ids
 ```
 
 ## Where the output goes
@@ -49,12 +48,11 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 
 0. Detect the input type and route. See [references/input-routing.md](references/input-routing.md).
 1. Read the source: GitHub issue via `gh`, the spec or change document, or pasted text.
-2. Apply the Burger method layer by layer. See [methodology/burger-method.md](methodology/burger-method.md). Do not skip layers.
-3. Score every acceptance criterion with [methodology/ac-quality-rubric.md](methodology/ac-quality-rubric.md); rewrite weak ones with [methodology/ac-refinement-templates.md](methodology/ac-refinement-templates.md).
-4. Choose testing types with [methodology/testing-types.md](methodology/testing-types.md) and design techniques with [methodology/design-techniques.md](methodology/design-techniques.md).
-5. Read what is already covered and assign a level per scenario with [methodology/level-heuristic.md](methodology/level-heuristic.md).
-6. Build the coverage ladder with [methodology/coverage-ladder.md](methodology/coverage-ladder.md), then apply the budget with [methodology/test-budget.md](methodology/test-budget.md).
-7. Emit the JSON artifact ([schemas/shift-left-review.schema.json](schemas/shift-left-review.schema.json)) and the Markdown summary ([outputs/test-plan.template.md](outputs/test-plan.template.md)).
+2. Score every acceptance criterion with [methodology/ac-quality-rubric.md](methodology/ac-quality-rubric.md); rewrite weak ones with [methodology/ac-refinement-templates.md](methodology/ac-refinement-templates.md).
+3. Choose testing types with [methodology/testing-types.md](methodology/testing-types.md) and design techniques with [methodology/design-techniques.md](methodology/design-techniques.md).
+4. Read what is already covered and assign a level per scenario with [methodology/level-heuristic.md](methodology/level-heuristic.md).
+5. Build the coverage ladder with [methodology/coverage-ladder.md](methodology/coverage-ladder.md), then apply the budget with [methodology/test-budget.md](methodology/test-budget.md).
+6. Emit the JSON artifact ([schemas/shift-left-review.schema.json](schemas/shift-left-review.schema.json)) and the Markdown summary ([outputs/test-plan.template.md](outputs/test-plan.template.md)).
 
 ## Hard rules
 
@@ -63,7 +61,6 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 - **Exhaustive boundaries.** For every range, min/max or numeric limit in an AC, write out each edge as a number with its expected outcome: `min-1`, `min`, `max`, `max+1`, plus one value per equivalence class. No "etc.", no "and other invalid lengths". The scenario range above never justifies dropping an edge. If the source gives no number, do not pick one: ask, and write `<min>` / `<max>` in the scenarios. See [methodology/design-techniques.md](methodology/design-techniques.md).
 - **Verified existing coverage.** Say "already covered" only after you opened the test file and read the assertion for that exact condition, and cite it as `path:line`. A matching title or file name is not enough: a test named "checks the coupon amount" may assert one edge only. Everything else goes into the plan as a scenario with a level and a rationale.
 - **Traceability.** The Markdown output maps every condition of every AC, one row per edge or class, to a scenario id or to verified existing coverage. A condition with neither is a gap in the plan: fix it before the verdict.
-- **No skipped Burger layers.** Even a one-line change gets a short pass through every layer. Never jump straight to a scenario list.
 - **Push down.** For every live E2E, ask "can this be an API contract test, a mocked E2E case, or a unit test instead?" and write down why not.
 - **Do not compensate upward.** Missing unit or component coverage becomes a recommendation for the developer, never an extra browser test. Otherwise the suite becomes an ice-cream cone: many browser tests and few unit tests.
 - **Do not re-prove what is already proven.** An upper level takes one representative per class covered below and asserts only its own aspect.
@@ -85,7 +82,7 @@ Details and fallbacks: [references/handoff.md](references/handoff.md).
 4. **Bug input**: switch to codebase-first mode: [references/bug-mode.md](references/bug-mode.md), with the RED / GREEN / REGRESSION pattern.
 5. **AC extraction**: from the issue's acceptance criteria, or from the spec's requirement scenarios (Given/When/Then blocks are already near-AC form). Normalize to a flat list with ids.
 6. **AC quality scoring** and rewrites where needed.
-7. **Burger layers 1–5**: framing, testing types, techniques, principles and risk, scenario set.
+7. **Scenario set**: design the scenarios.
 8. **Access-profile expansion**: for each scenario, which profiles it applies to. A response that only differs per profile is an API contract test, not a duplicated UI test.
 9. **Coverage ladder**: per AC, what is already proven at each level and by which test (`path:line`, assertion read); missing lower coverage becomes a developer recommendation, not an upper-level test.
 10. **Level assignment** with a mandatory `rationale_for_level`, also for unit and component scenarios. When a table holds one level only, one sentence above it may give the reason for the whole group. Then the budget check: live-spec limit and the challenge phase ([methodology/test-budget.md](methodology/test-budget.md)).
